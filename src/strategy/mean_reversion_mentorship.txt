@@ -1,0 +1,102 @@
+================================================================================
+STRATEGY 2: MEAN REVERSION (STATISTICAL ARBITRAGE) — Complete Guide
+================================================================================
+
+1. Financial Theory
+   ─────────────────────────────────────────────────────────────────────────────
+   "What goes up must come down (to the average)."
+   
+   Markets are like elastic bands. When stretched too far from their
+   historical average, they snap back. This is based on the mathematical
+   property of 'Stationarity' — the tendency of prices to revert to a
+   long-term equilibrium.
+   
+2. Why It Exists (Behavioral & Structural Edge)
+   ─────────────────────────────────────────────────────────────────────────────
+   - Liquidity Provision: When a large fund dumps shares, the price crashes
+     temporarily. Market makers buy the dip, knowing it will recover.
+   - Overreaction: News causes panic selling or euphoric buying beyond what
+     fundamentals justify. The elastic snaps back.
+
+3. When it Works vs. Fails
+   ─────────────────────────────────────────────────────────────────────────────
+   ✓ WORKS: Ranging, sideways "choppy" markets. 80% of the time, markets
+     don't trend, making mean reversion highly profitable.
+   ✗ FAILS: "Picking up pennies in front of a steamroller." If you fade a
+     move that turns out to be GENUINE (e.g., company going bankrupt), you
+     get crushed. One catastrophic loss can wipe 100 small wins.
+
+4. Hedge Fund Usage
+   ─────────────────────────────────────────────────────────────────────────────
+   HFT firms (Citadel Securities, Virtu Financial) make billions doing
+   micro-mean reversion. Stat arb funds (Two Sigma, D.E. Shaw) trade pairs
+   of correlated stocks, betting the spread reverts to zero.
+
+
+================================================================================
+5. REGIME RULE — When the Strategy Engine Activates This Strategy
+================================================================================
+
+   ┌──────────────────────────────────────────────────────────────────────┐
+   │  IF market is SIDEWAYS (low volatility)  →  MEAN REVERSION ACTIVATED│
+   └──────────────────────────────────────────────────────────────────────┘
+
+   Low vol = range-bound price action. Breakouts are traps.
+   DANGER of ignoring: Running mean reversion in high vol = steamroller risk.
+
+
+================================================================================
+6. HOW RISK MANAGEMENT PREVENTS BLOWUPS
+================================================================================
+
+   a) TIGHT STOP-LOSS (2%):
+      Mean reversion has ASYMMETRIC risk: many small wins, rare huge losses.
+      The tight stop is your ONLY protection against catastrophic left-tail
+      events. This is non-negotiable.
+
+   b) QUICK PROFIT TARGET (3%):
+      1.5:1 reward/risk. Don't wait for the full mean reversion to play out.
+      Take the money and run. Greed kills mean reversion traders.
+
+   c) SHORT MAX HOLD (10 bars):
+      Mean reversion trades should work FAST. If it hasn't reverted in
+      10 bars, it might not be a mean reversion — it might be a trend.
+
+   d) MEAN REVERSION EXIT (RSI 45-55):
+      Exit when RSI returns to the neutral zone. Don't hold for the full
+      swing — get out at the "mean" and look for the next trade.
+
+   e) VOLATILITY FILTER (vol 0.5 to 3.0):
+      Enter only when vol is elevated (panic/euphoria event) but NOT extreme.
+      Extreme vol (>3.0) = potential regime break, not mean reversion.
+
+   f) MAX EXPOSURE (15% of capital):
+      Smaller than trend following because the risk/reward is worse.
+
+
+================================================================================
+7. PROFESSIONAL IMPROVEMENTS (USED BY QUANT FUNDS)
+================================================================================
+
+   a) BOLLINGER BAND SQUEEZE → EXPANSION:
+      Wait for Bollinger Bands to contract (squeeze) then expand. The
+      direction of the expansion often leads to a mean reversion setup.
+
+   b) PAIRS TRADING:
+      Instead of trading one asset, trade TWO correlated assets. When
+      Coke/Pepsi spread widens, short the leader, long the laggard.
+      This is "relative" mean reversion and is more robust.
+
+   c) COINTEGRATION TESTING:
+      Statistically test whether two assets are cointegrated (long-term
+      equilibrium). Only pairs-trade assets that pass this test.
+
+   d) DYNAMIC THRESHOLDS:
+      Instead of fixed RSI 30/70, use adaptive thresholds based on
+      recent volatility. In high vol, RSI can stay extreme longer.
+
+   e) REGIME DETECTION:
+      Use a Hidden Markov Model (HMM) to detect whether the market is
+      in a mean-reverting or trending regime. Only activate mean reversion
+      when the HMM says "mean-reverting."
+================================================================================

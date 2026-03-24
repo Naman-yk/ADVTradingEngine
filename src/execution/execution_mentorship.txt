@@ -1,0 +1,187 @@
+================================================================================
+EXECUTION ENGINE — MENTORSHIP GUIDE
+================================================================================
+
+This document covers how real electronic trading execution works, what
+this competition simplifies, and why execution quality directly affects
+how much money you make (or lose).
+
+────────────────────────────────────────────────────────────────────────────────
+1. HOW ORDERS ARE EXECUTED IN ELECTRONIC MARKETS
+────────────────────────────────────────────────────────────────────────────────
+
+In real financial markets, when you press "Buy 100 AAPL", the following
+happens in about 50 microseconds:
+
+    1. Your broker receives the order.
+    2. The broker routes the order to an exchange (NYSE, NASDAQ, etc.)
+       or a "dark pool" (private matching venue).
+    3. The exchange checks the ORDER BOOK — a live list of everyone
+       who wants to buy and sell at various prices.
+    4. If someone is willing to sell at your price → MATCH. Trade done.
+    5. If not → your order sits in the order book, waiting.
+
+    ORDER BOOK EXAMPLE:
+    ────────────────────────
+    SELL  100 @ $150.05     ← "Ask" (cheapest seller)
+    SELL  200 @ $150.10
+    SELL  500 @ $150.15
+    ────────────────────────
+    BUY   300 @ $150.00     ← "Bid" (highest buyer)
+    BUY   150 @ $149.95
+    BUY   400 @ $149.90
+    ────────────────────────
+
+    The "spread" ($150.05 - $150.00 = $0.05) is the market maker's profit
+    for providing liquidity. In our competition, there is NO order book
+    and NO spread — we trade at the exact close price.
+
+
+────────────────────────────────────────────────────────────────────────────────
+2. SLIPPAGE AND LATENCY
+────────────────────────────────────────────────────────────────────────────────
+
+SLIPPAGE: The difference between the price you EXPECTED to trade at and the
+price you ACTUALLY traded at.
+
+    You see AAPL at $150.00 and send a buy order.
+    By the time your order reaches the exchange (200ms later), the price
+    has moved to $150.03. You paid $0.03 more per share than expected.
+    On 10,000 shares, that's $300 lost to slippage.
+
+    Causes:
+    - Market moving while your order is in transit (latency)
+    - Not enough shares available at your target price (low liquidity)
+    - Other algorithms detecting and front-running your order
+
+LATENCY: The time delay between your decision to trade and the trade
+executing on the exchange.
+
+    Retail trader:    ~100 milliseconds
+    Hedge fund:       ~1-10 microseconds (co-located servers)
+    This competition: ~100ms (HTTP round trip, but doesn't matter because
+                      prices only update every 10 seconds)
+
+    In our competition, slippage is ZERO and latency is irrelevant.
+    We always get the exact close price. This is a major simplification.
+
+
+────────────────────────────────────────────────────────────────────────────────
+3. WHY EXECUTION QUALITY AFFECTS PROFITABILITY
+────────────────────────────────────────────────────────────────────────────────
+
+Imagine a strategy that captures $0.10 per share on average.
+
+    Good execution (slippage = $0.01):   Net profit = $0.09/share ✅
+    Bad execution  (slippage = $0.08):   Net profit = $0.02/share ⚠️
+    Terrible execution (slippage = $0.12): Net LOSS  = -$0.02/share ❌
+
+The strategy was identical in all three cases! The only difference was
+execution quality. This is why Citadel and Two Sigma spend billions on
+low-latency infrastructure — their edge is often tiny, and execution
+costs can erase it entirely.
+
+In our competition, the risk is different:
+    - Slippage = 0 (guaranteed fills at close price)
+    - Transaction fee = 0.1% (fixed, predictable)
+    - Cash decay = 0.02%/min (the "cost" of NOT executing)
+    
+    So our execution risk is: OVERTRADING (too many fees) or 
+    UNDERTRADING (too much cash decay). The Execution Engine must
+    balance these two forces.
+
+
+────────────────────────────────────────────────────────────────────────────────
+4. HOW THIS COMPETITION SIMPLIFIES EXECUTION
+────────────────────────────────────────────────────────────────────────────────
+
+    REAL MARKET                         COMPETITION
+    ─────────────────────────────────   ──────────────────────────────────
+    Order book with bids/asks           Single close price
+    Slippage on large orders            Zero slippage
+    Partial fills possible              Full fills guaranteed
+    Multiple exchanges to route to      Single API endpoint
+    Latency matters (microseconds)      10-second tick (latency irrelevant)
+    Can place limit orders              Market orders only (buy/sell qty)
+    Options, futures, margin            Spot equity only, long-only
+    No transaction fee guarantee        Fixed 0.1% fee
+
+    The competition strips away execution complexity to focus on
+    STRATEGY and RISK MANAGEMENT. But understanding real execution
+    helps appreciate what professional systems must handle.
+
+
+────────────────────────────────────────────────────────────────────────────────
+5. HOW WE BUILT OUR EXECUTION ENGINE
+────────────────────────────────────────────────────────────────────────────────
+
+Our execution engine has two components:
+
+    A. BrokerAPI (broker_api.py)
+    ─────────────────────────────────────────────────────────────────────
+    - Handles raw HTTP communication with the server
+    - Automatic retry with exponential backoff (1s, 2s, 4s)
+    - Catches HTTP 429 (rate limit), connection errors, timeouts
+    - Tracks request count and error rate for diagnostics
+    - Reads API_URL and TEAM_API_KEY from environment variables
+
+    B. OrderExecutor (order_executor.py)
+    ─────────────────────────────────────────────────────────────────────
+    - Converts "BUY 150 shares" into an actual API call
+    - Two modes: LIVE (real API) and PAPER (local simulation)
+    - Tracks entry price, PnL per trade, win/loss count
+    - Paper mode simulates the 0.1% fee for realistic backtesting
+    - Generates a performance report at session end
+
+
+────────────────────────────────────────────────────────────────────────────────
+6. PROFESSIONAL EXECUTION (HOW THE REAL WORLD WORKS)
+────────────────────────────────────────────────────────────────────────────────
+
+At professional quant funds, the execution layer is extremely sophisticated:
+
+    SMART ORDER ROUTING (SOR):
+    Routes orders to the venue with the best price and most liquidity.
+    If NYSE has 500 AAPL at $150.00 but NASDAQ has 1000 at $149.99,
+    SOR sends the order to NASDAQ.
+
+    TWAP (Time-Weighted Average Price):
+    Splits a large order into many small pieces spread over time.
+    Instead of buying 100,000 shares at once (which would move the 
+    price against you), TWAP buys 1,000 every minute for 100 minutes.
+
+    VWAP (Volume-Weighted Average Price):
+    Similar to TWAP but adjusts the pace to match the market's 
+    natural volume curve. Buys more during high-volume periods.
+
+    ICEBERG ORDERS:
+    Shows only a small portion of a large order to the market.
+    Prevents other algorithms from detecting your full intent.
+
+    CO-LOCATION:
+    Physically placing servers inside the exchange's data center
+    to reduce latency to microseconds. Some firms pay millions per
+    year for this privilege.
+
+    None of these apply to our competition (single API, guaranteed 
+    fills, 10-second ticks), but understanding them is essential for
+    real-world algorithmic trading.
+
+
+────────────────────────────────────────────────────────────────────────────────
+7. THE COMPLETE 6-LAYER PIPELINE
+────────────────────────────────────────────────────────────────────────────────
+
+    LAYER    MODULE                  WHAT IT DOES
+    ──────────────────────────────────────────────────────────────────────
+    1        BrokerAPI.get_price()   Fetches live OHLCV tick from server
+    2        FeaturePipeline         Computes RSI, Z-Scores, MA crossovers
+    3        ReturnPredictor         XGBoost predicts UP/DOWN with probability
+    4        StrategyManager         Regime detection → Trend / Mean Reversion
+    5        RiskManager             Risk Score → Dynamic position sizing
+    6        OrderExecutor → Broker  Executes the validated trade on the server
+
+    On every tick, data flows through all 6 layers in sequence.
+    Each layer can modify, approve, or reject the decision from the
+    layer above it. This cascading validation is what makes the
+    system robust.

@@ -1,0 +1,140 @@
+================================================================================
+ADVANCED RISK MANAGEMENT & THEORY — MENTORSHIP GUIDE
+================================================================================
+
+This document covers the theoretical underpinnings of professional Risk 
+Management, answering why hedge funds survive while retail traders blow up,
+and explaining concepts like VaR, Hedging, and Dynamic Position Sizing.
+
+────────────────────────────────────────────────────────────────────────────────
+1. WHY MOST TRADING SYSTEMS FAIL
+────────────────────────────────────────────────────────────────────────────────
+
+"The first rule of investing is don't lose money. The second rule is don't 
+forget the first rule." — Warren Buffett
+
+The #1 reason algorithmic trading systems fail in live markets is NOT a bad
+alpha signal. It is POOR RISK MANAGEMENT. 
+
+Why? Because of the mathematical ASYMMETRY of losses:
+    - Lose 10% → Need 11% gain to break even
+    - Lose 50% → Need 100% gain just to break even
+    - Lose 90% → Need 900% gain to break even
+
+A strategy with 70% accuracy (which is phenomenal) will still experience
+losing streaks. If an algorithm risks too much of its capital per trade,
+a natural 5-trade losing streak will permanently destroy the account before
+the 70% edge has time to play out over 1000 trades. This is called
+"Risk of Ruin."
+
+Most systems fail because they optimize for Maximizing Profit instead of 
+Minimizing Maximum Drawdown.
+
+
+────────────────────────────────────────────────────────────────────────────────
+2. WHAT IS "HEDGING" IN FINANCIAL MARKETS?
+────────────────────────────────────────────────────────────────────────────────
+
+In simple terms, hedging is buying insurance against a negative outcome.
+It means taking an offsetting position in an asset so that if your primary
+trade loses money, the hedge trade makes money, canceling out some or all
+of the loss.
+
+Example:
+    You are LONG (bought) $100,000 of AAPL stock because your model
+    predicts AAPL's earnings will beat expectations.
+    
+    The Risk: What if the entire stock market crashes tomorrow because of
+    macroeconomic news? Even if AAPL has great earnings, its stock will 
+    likely fall with the market. Your model's alpha was right, but you 
+    still lost money to "market beta."
+    
+    The Hedge: At the same time you buy AAPL, you SHORT $50,000 of the 
+    S&P 500 Index (SPY). 
+    
+    The Result: If the market crashes 10%, your SPY short MAKES $5,000. 
+    This profit cushions the loss you take on AAPL, allowing your specific 
+    thesis (AAPL vs the market) to play out safely.
+
+
+────────────────────────────────────────────────────────────────────────────────
+3. HOW HEDGE FUNDS PROTECT CAPITAL
+────────────────────────────────────────────────────────────────────────────────
+
+Hedge funds do not rely on hope. They use structural rules to enforce survival.
+
+A. PORTFOLIO EXPOSURE LIMITS
+Funds strictly limit how much capital is correlated to a single idea, sector,
+or the broader market. Our `RiskManager` implements this via `max_position_pct`.
+
+B. HARD STOP LOSSES
+A stop-loss is an automatic exit trigger if a trade turns against you by a 
+defined percentage (e.g., -2%). Hedge funds use these to cut "tails" (extreme
+losses) off the probability distribution curve. 
+
+C. THE "KILL SWITCH" (Maximum Drawdown Control)
+If a fund's total portfolio drops by a critical amount (e.g., 10-15%), trading
+is halted entirely. Our `RiskManager` implements this (`is_killed = True`).
+It forces the system to stop bleeding and requires human intervention to review
+if market regimes have fundamentally changed, breaking the models.
+
+D. DYNAMIC POSITION SIZING (Risk Scoring)
+As market volatility increases, or as a strategy experiences a drawdown,
+hedge funds automatically shrink their trade sizes. 
+Our `RiskManager._calculate_risk_score()` does exactly this. As drawdown 
+deepens or losing streaks extend, our Risk Score rises from 0 to 100. As it 
+rises, our `dynamic_max_position_pct` shrinks from 60% down to as low as 5%.
+We dynamically take chips off the table when we are losing.
+
+
+────────────────────────────────────────────────────────────────────────────────
+4. DEEP DIVE: VALUE AT RISK (VaR)
+────────────────────────────────────────────────────────────────────────────────
+
+Value at Risk (VaR) is the standard metric used by Wall Street banks to 
+quantify risk. 
+
+Definition: VaR measures the maximum potential loss in value of a portfolio
+over a defined period for a given confidence interval.
+
+Example: "Our 1-day 99% VaR is $1 Million."
+Meaning: We are 99% confident that our portfolio will NOT lose more than
+$1 Million in a single day under normal market conditions. (There is a 1%
+chance we lose more than $1M).
+
+How it's calculated:
+1. Historical Simulation (look at past worst days)
+2. Variance-Covariance Method (uses normal distribution math)
+3. Monte Carlo Simulation (runs 10,000 random futures)
+
+Why VaR fails (The Black Swan):
+VaR assumes normal market distributions. During crashes (like 2008 or Covid in
+2020), markets experience "fat tails" (extreme events happen far more often
+than normal math predicts). VaR models historically underestimate catastrophic
+tail risk, which is why funds supplement VaR with strict Stop Losses.
+
+
+────────────────────────────────────────────────────────────────────────────────
+5. HOW OUR RISKMANAGER PREVENTS CATASTROPHIC LOSS
+────────────────────────────────────────────────────────────────────────────────
+
+In the Asset Alpha Hackathon, our pipeline is protected by 5 defensive layers:
+
+1. Dynamic Limits: When the bot starts losing, the Risk Score rises. The bot
+   is automatically stripped of buying power (60% exposure cap shrinks to 5%).
+   We literally cannot lose large amounts of money while in a rut.
+
+2. Cooldown Cycles: After 2 consecutive losses, we sit out for 2 ticks. This
+   prevents algorithms from rapidly firing into a momentary market anomaly
+   ("revenge trading").
+
+3. The Kill Switch ($85k Floor): If net worth hits 15% below peak, the bot 
+   liquidates all positions and halts. Total ruin (blowing the account to $0)
+   is structurally impossible.
+
+4. Fee / Dust Math: We filter out trades under $50, preventing transaction
+   fees (0.1%) from eroding the portfolio via hundreds of micro-trades.
+
+5. Strategy Alignment: We use Trend Following during High Volatility, and 
+   Mean Reversion during Sideways markets. This is a form of "algorithmic 
+   hedging"—we don't trade the wrong strategy in the wrong regime.

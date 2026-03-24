@@ -1,0 +1,128 @@
+================================================================================
+THE STRATEGY ENGINE & STRATEGY MANAGER — Complete Guide
+================================================================================
+
+In a real quantitative hedge fund (Millennium, Point72, Citadel),
+you don't run ONE strategy — you run hundreds.
+
+
+================================================================================
+1. THE 3 GOLDEN RULES OF REGIME-BASED ALLOCATION
+================================================================================
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│  RULE 1:  High Volatility  →  TREND FOLLOWING gets capital                   │
+│  RULE 2:  Sideways Market  →  MEAN REVERSION gets capital                    │
+│  RULE 3:  High Funding     →  FUNDING ARBITRAGE gets capital (always first)  │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+2. DECISION FLOWCHART
+================================================================================
+
+  START
+    │
+    ▼
+  ┌─ Is the Funding Rate high? ─┐
+  │  YES → Open Funding Arb     │  (Always checked FIRST — risk-free yield)
+  │  NO  → Skip                 │
+  └─────────────────────────────┘
+    │
+    ▼
+  ┌─ What is the Volatility? ──────────────────────────┐
+  │                                                     │
+  │  HIGH VOL  → Trend Following                        │
+  │  SIDEWAYS  → Mean Reversion                         │
+  │  NORMAL    → Trend (default), Mean Rev (fallback)   │
+  └─────────────────────────────────────────────────────┘
+    │
+    ▼
+  OUTPUT: { action: BUY/SELL/HOLD, strategy, size }
+
+
+================================================================================
+3. THE STRATEGY MANAGER (PORTFOLIO CONTROLLER)
+================================================================================
+
+The StrategyManager sits ABOVE all strategies and acts as:
+
+  a) RISK GATEKEEPER:
+     - Max Drawdown Kill Switch: If portfolio draws down 15%, ALL trading stops.
+     - Max Exposure Cap: No more than 50% of total capital deployed at once.
+
+  b) STRATEGY COORDINATOR:
+     - Routes each market tick to the correct strategy based on regime.
+     - Only ONE directional strategy is active at a time (no conflicting bets).
+     - Funding arb runs independently (it's market neutral).
+
+  c) BACKTEST ENGINE:
+     - run_backtest() loops over the entire DataFrame, simulating real trading.
+     - Tracks equity curve, P&L, and all trade logs.
+     - Outputs Sharpe, Drawdown, Win Rate, and trade counts.
+
+
+================================================================================
+4. HOW RISK MANAGEMENT PREVENTS PORTFOLIO BLOWUPS
+================================================================================
+
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │  DEFENSE                        │  WHAT IT PROTECTS AGAINST         │
+  ├─────────────────────────────────┼───────────────────────────────────┤
+  │  Max Drawdown Kill Switch (15%) │  Catastrophic portfolio loss      │
+  │  Per-Trade Stop-Loss            │  Individual trade meltdown        │
+  │  Cooldown Period (3 bars)       │  Overtrading / revenge trading    │
+  │  Time Exit (10-20 bars)         │  Dead trades tying up capital     │
+  │  Max Exposure Cap (25-40%)      │  Over-concentration risk          │
+  │  Regime-Based Routing           │  Using wrong strategy for market  │
+  │  Volatility Sizing              │  Oversizing in crazy markets      │
+  └──────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+5. PROFESSIONAL IMPROVEMENTS (USED BY QUANT FUNDS)
+================================================================================
+
+  a) MULTI-ASSET DIVERSIFICATION:
+     Run the StrategyManager across 50+ instruments simultaneously.
+     Uncorrelated positions reduce overall portfolio volatility.
+
+  b) DYNAMIC CAPITAL ALLOCATION:
+     Instead of fixed percentages, use Kelly Criterion or risk parity
+     to optimally allocate capital to each strategy based on its
+     current Sharpe ratio.
+
+  c) CORRELATION MONITORING:
+     Before taking a new trade, check if it's correlated with existing
+     positions. Reject trades that increase portfolio correlation.
+
+  d) REAL-TIME REGIME DETECTION:
+     Use ML (HMM, XGBoost) to classify market regime instead of simple
+     volatility thresholds. This catches regime transitions earlier.
+
+  e) ENSEMBLE STRATEGY VOTING:
+     Instead of picking ONE strategy per regime, let all strategies vote.
+     Execute only when 2 out of 3 strategies agree on the direction.
+
+
+================================================================================
+🧠 KNOWLEDGE CHECK — CONCEPTUAL QUESTIONS
+================================================================================
+
+1. You applied a Mean Reversion strategy during the 2008 Financial Crisis.
+   What likely happened to your portfolio and why?
+
+2. Why do Trend Followers actually LIKE when central banks run long,
+   sustained interest rate cycles?
+
+3. In Funding Arbitrage, why doesn't it matter if Bitcoin drops 50%
+   overnight while you are holding the trade?
+
+4. The Strategy Engine uses Volatility to switch strategies. What is
+   the specific danger of running Trend Following in a Low Vol market?
+
+5. Why does the StrategyManager have a 15% drawdown kill switch? What
+   would happen without it?
+================================================================================

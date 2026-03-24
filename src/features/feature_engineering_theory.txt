@@ -1,0 +1,38 @@
+Mentorship: 2.1 - Why Raw Prices Fail and the Power of Indicators
+
+1. Why Raw Market Prices are Not Useful for ML
+===============================================
+In Machine Learning, we want our features to be "Stationary." 
+- Stationarity: The statistical properties (mean, variance) do not change over time.
+- Raw Prices are Non-Stationary: Apple was $5 in 2004 and $250 today. The "mean" is constantly climbing. If you train a model on $100 prices, it won't know what to do when it sees $250.
+
+Moreover, raw price contains "Noise." A $1 change in a $10 stock (10%) is massive, but the same $1 change in a $1000 stock (0.1%) is irrelevant. 
+
+To solve this, Quants use "Returns" (percentage change) and "Technical Indicators."
+
+2. What Technical Indicators Represent Mathematically
+=====================================================
+Indicators are mathematical transformations of price and volume. They act as "Filters" to extract a signal from the noise.
+- Low-Pass Filters (e.g., Moving Averages): Smooth out short-term noise to show the long-term trend.
+- High-Pass Filters (e.g., RSI/Momentum): Highlight fast, recent changes to identify exhaustion or breakouts.
+
+3. The "Alpha Factor" Construction at Hedge Funds
+=================================================
+In a hedge fund, a "Factor" is a variable that is hypothesized to have predictive power over future returns. 
+The process is:
+1. RAW DATA -> 2. CALCULATION -> 3. NEUTRALIZATION -> 4. SCALING -> 5. ALPHA FACTOR
+
+Hedge funds don't just use one indicator; they use "Multi-Factor Models." They combine Momentum with Value, Volatility with Liquidity, etc. 
+
+4. Features We Are Building:
+============================
+a) Moving Average Crossover: Identifies "Trend Reversals." When a fast average (5 days) crosses above a slow one (20 days), it indicates bullish momentum.
+b) Rolling Volatility: Measures the "Standard Deviation" of returns. High volatility means high risk (uncertainty).
+c) RSI (Relative Strength Index): Measures the speed and change of price movements. 0 to 100 scale.
+d) Momentum: Simply the rate of acceleration of an asset's price. 
+
+5. System Design: The Pipeline
+==============================
+Our Feature Layer will be designed as a "Assembly Line."
+Raw OHLCV -> [Indicators Engine] -> [Normalization Engine] -> Final Features.
+This ensures that our Model (Phase 3) always receives data in a fixed, clean format, regardless of the stock's price level.

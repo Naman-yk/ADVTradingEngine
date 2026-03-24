@@ -1,0 +1,25 @@
+Mentorship: 1.4 - Professional Data Ingestion & Storage
+
+1. How Professional Systems Ingest Data
+=======================================
+Hedge funds don't just "download a CSV." They use a multi-tiered pipeline:
+a) Tickers/Feed Handlers: C++ applications that connect to exchange binary protocols (like FIX or NASDAQ ITCH) and translate them into a standard internal format.
+b) Message Bus: Systems like Kafka or RabbitMQ distribute this data to different engines (Risk, Strategy, Logging) in real-time.
+c) Normalizer: As we discussed, converting different exchange formats into one "Gold Schema."
+
+2. Storage Formats: Why Not CSV?
+================================
+While we use CSV for simple tasks, professional quant systems use:
+- Parquet: A columnar storage format. It's incredibly fast for querying specific columns (e.g., "Give me all 'Close' prices for 10 years"). It also has high compression.
+- HDF5: Hierarchical Data Format. Used for very large scientific datasets.
+- TimescaleDB / KDB+: Specialized time-series databases. KDB+ is the industry standard in high-frequency trading (it's extremely expensive and uses a language called Q).
+
+3. Data Hierarchy in a Fund
+===========================
+- Raw Data: Exactly what the exchange sent (Binary/JSON).
+- Bronze Layer: Normalized data, but contains "bad ticks" (errors).
+- Silver Layer: Cleaned data (interpolated NaNs, corrected splits). This is where Feature Engineering happens.
+- Gold Layer: Final features and signals ready for the model.
+
+Design Decision for Our System:
+We will implement a `DataLoader` that supports both fetching (API) and local persistence (Silver/Gold layers) to avoid re-fetching data multiple times and hitting rate limits.

@@ -1,0 +1,31 @@
+Mentorship: 1.5 - The DataLoader Architecture
+
+1. Role of the DataLoader
+==========================
+In a professional system, we distinguish between "Fetching" and "Loading."
+- Fetching: Making the network call to the exchange/API.
+- Loading: Managing the lifecycle of that data (Caching, Reading from disk, Schema validation).
+
+Our `DataLoader` is the bridge between the external world and our internal "Data Lake."
+
+2. Function-by-Function Breakdown
+=================================
+- `__init__`: Sets up the environment. Note how we default context to a `data/` directory. This is "Convention over Configuration."
+- `load_historical_data`: 
+  * It takes a `save` flag. Why? During backtesting, you want to save. During a quick analysis in a Jupyter Notebook, you might not.
+  * It returns a Pandas DataFrame, the universal currency of Python Quant Research.
+- `get_local_data`: This implements a simple "Local Cache" pattern.
+
+3. Why this architecture?
+=========================
+Notice that `DataLoader` doesn't know about `yfinance` internals. It uses the standardized schema we built in Phase 1. If we decide to save to a Database (like SQL) instead of a CSV, we ONLY change the code inside `DataLoader`. The Strategy Engine using `DataLoader` will not even notice the change. This is called "Encapsulation."
+
+4. Real-World Improvements (Hedge Fund Level)
+=============================================
+- Parquet over CSV: In our code, we used `to_csv`. In a fund, we would use `to_parquet`. CSVs are slow to parse and consume more disk space.
+- Symbol Mapping: Often, a fund's internal symbol for Apple is 'AAPL.US', but YFinance just wants 'AAPL'. The `DataLoader` would handle that "Symbol Mapping Table."
+
+5. Mentorship Questions
+=======================
+Q1: Why did we use `sys.path.append` at the top of the file? 
+Q2: What happens if two processes try to write to the same `AAPL_historical.csv` at the same time? How do professional systems handle this "Concurrent Write" problem?

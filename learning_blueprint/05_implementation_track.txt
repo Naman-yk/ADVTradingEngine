@@ -1,0 +1,224 @@
+================================================================================
+       SECTION 5 — IMPLEMENTATION PARALLEL TRACK
+================================================================================
+
+For every major concept, a practical implementation task.
+Do these AS you learn the theory — not after.
+
+
+================================================================================
+PHASE A: PROGRAMMING & DATA
+================================================================================
+
+  Concept:  Pandas DataFrames
+  Task:     Load BTC OHLCV CSV. Select close prices. Compute daily returns.
+  File:     exercises/01_pandas_basics.py
+
+  Concept:  Rolling Window Operations
+  Task:     Compute 10-period and 30-period SMAs using df.rolling(N).mean().
+            Plot both SMAs overlaid on the close price.
+  File:     exercises/02_rolling_windows.py
+
+  Concept:  HTTP REST Client
+  Task:     Write a BrokerAPI that fetches from CoinGecko API with retry logic.
+  File:     exercises/03_rest_client.py
+
+  Concept:  Object-Oriented Design
+  Task:     Wrap the above scripts into a Pipeline class with methods
+            load_data(), compute_features(), get_signal().
+  File:     exercises/04_oop_pipeline.py
+
+
+================================================================================
+PHASE B: STATISTICS & MATH
+================================================================================
+
+  Concept:  Normal Distribution
+  Task:     Generate 10,000 samples. Plot histogram. Compute Z-scores.
+  File:     exercises/05_normal_dist.py
+
+  Concept:  Autocorrelation
+  Task:     Compute lag-1 through lag-50 autocorrelation of BTC returns.
+            Plot the ACF. Identify significant lags.
+  File:     exercises/06_autocorrelation.py
+
+  Concept:  Stationarity Testing
+  Task:     Run Augmented Dickey-Fuller test on raw prices vs log returns.
+            Prove prices are non-stationary but returns are stationary.
+  File:     exercises/07_stationarity.py
+
+  Concept:  Fourier Transform
+  Task:     Apply FFT to BTC prices. Identify dominant cycle periods.
+            Compare to results in research_output.txt.
+  File:     exercises/08_fft_cycles.py
+
+  Concept:  Monte Carlo Simulation
+  Task:     Simulate 10,000 paths of a trading strategy with 55% win rate
+            and 2:1 reward/risk. Plot distribution of terminal wealth.
+  File:     exercises/09_monte_carlo.py
+
+  Concept:  Hypothesis Testing
+  Task:     Backtest a simple MA crossover. Test H0: Sharpe = 0.
+            Compute the p-value. Is the strategy significant?
+  File:     exercises/10_hypothesis_test.py
+
+
+================================================================================
+PHASE C: FEATURE ENGINEERING
+================================================================================
+
+  Concept:  Log Returns
+  Task:     Implement r_t = np.log(close / close.shift(1)).
+            Compute 1, 3, and 5 period cumulative returns.
+  File:     exercises/11_log_returns.py
+
+  Concept:  RSI Implementation
+  Task:     Code RSI from scratch: gain = max(0, Δp), loss = max(0, -Δp),
+            RS = avg_gain / avg_loss, RSI = 100 - 100/(1+RS).
+  File:     exercises/12_rsi_from_scratch.py
+
+  Concept:  ATR Implementation
+  Task:     Code Average True Range: TR = max(H-L, |H-C_prev|, |L-C_prev|),
+            ATR = SMA(TR, 14).
+  File:     exercises/13_atr_from_scratch.py
+
+  Concept:  Z-Score Normalization
+  Task:     For each feature: Z = (X - rolling_mean(20)) / rolling_std(20).
+            Build a function that normalizes all columns at once.
+  File:     exercises/14_zscore_normalize.py
+
+  Concept:  Volume & Microstructure Features
+  Task:     Compute volume_ratio, upper_wick, lower_wick from OHLCV data.
+  File:     exercises/15_microstructure_features.py
+
+  Concept:  Complete Feature Pipeline
+  Task:     Build a FeaturePipeline class that takes OHLCV DataFrame and
+            outputs a matrix of 12 raw features + 12 Z-scored features.
+  File:     exercises/16_feature_pipeline.py
+
+
+================================================================================
+PHASE D: TRADING STRATEGIES
+================================================================================
+
+  Concept:  Moving Average Crossover
+  Task:     Implement: Buy when SMA(10) crosses above SMA(30).
+            Sell when it crosses below. Track PnL.
+  File:     exercises/17_ma_crossover_strategy.py
+
+  Concept:  Mean Reversion with Z-Score
+  Task:     Buy when Z-score < -2 (oversold). Sell when Z > 0 (mean).
+            Add stop-loss at -3% and take-profit at +3%.
+  File:     exercises/18_mean_reversion.py
+
+  Concept:  Trend Following with Momentum
+  Task:     Buy when momentum z-score > 1 AND ma_crossover > 0.
+            Add fee filter: only trade if expected_move > 0.25%.
+  File:     exercises/19_trend_following.py
+
+  Concept:  Regime Detection
+  Task:     Classify market into HIGH_VOL, SIDEWAYS, NORMAL using rolling vol.
+            Route to Trend Following (high vol) or Mean Reversion (sideways).
+  File:     exercises/20_regime_detector.py
+
+  Concept:  Fee-Aware Strategy Filtering
+  Task:     Compute distribution of 1-tick returns. Calculate what % exceed
+            the fee threshold (0.20%). Build a fee filter gate.
+  File:     exercises/21_fee_filter.py
+
+  Concept:  Cash Decay Optimization
+  Task:     Model the cost of holding cash at 0.02%/min over 3 hours.
+            Calculate the optimal % to deploy immediately.
+  File:     exercises/22_decay_shield.py
+
+
+================================================================================
+PHASE E: MACHINE LEARNING
+================================================================================
+
+  Concept:  Binary Classification
+  Task:     Train logistic regression to predict UP/DOWN from features.
+            Compute accuracy, precision, recall.
+  File:     exercises/23_logistic_regression.py
+
+  Concept:  Decision Trees
+  Task:     Train a single decision tree. Visualize with graphviz.
+            Note overfitting on training data.
+  File:     exercises/24_decision_tree.py
+
+  Concept:  XGBoost Training
+  Task:     Train XGBClassifier with finance-tuned params:
+            max_depth=4, lr=0.05, subsample=0.8, reg_alpha=0.1, reg_lambda=1.0.
+            Extract feature_importances_.
+  File:     exercises/25_xgboost_training.py
+
+  Concept:  Walk-Forward Validation
+  Task:     Implement walk_forward_split(n_splits=5). Train on expanding window.
+            Compute out-of-sample Sharpe on each fold.
+  File:     exercises/26_walk_forward.py
+
+  Concept:  Complete ReturnPredictor
+  Task:     Build a ReturnPredictor class: prepare_data(), train(), predict().
+            Save trained model with joblib.
+  File:     exercises/27_return_predictor.py
+
+
+================================================================================
+PHASE F: RISK MANAGEMENT
+================================================================================
+
+  Concept:  Kelly Criterion Position Sizing
+  Task:     f* = (2p - 1) * 0.5. Given win_prob from XGBoost, compute
+            optimal fraction of capital to risk. Simulate 1000 trades.
+  File:     exercises/28_kelly_criterion.py
+
+  Concept:  Drawdown Kill Switch
+  Task:     Track peak_net_worth. If current drops 15% below peak,
+            set is_killed = True and halt all trading.
+  File:     exercises/29_kill_switch.py
+
+  Concept:  Dynamic Risk Score
+  Task:     Compute risk_score from drawdown_pct + consecutive_losses.
+            Scale max_position from 60% to 5% as risk_score rises.
+  File:     exercises/30_dynamic_risk.py
+
+  Concept:  Complete RiskManager
+  Task:     Build a RiskManager class: validate_trade(), _calculate_risk_score(),
+            _dynamic_exposure(). Integrate with strategy output.
+  File:     exercises/31_risk_manager.py
+
+  Concept:  VaR (Value at Risk)
+  Task:     Compute 1-day 99% VaR using historical simulation.
+            Compare to parametric VaR (assumes normality).
+  File:     exercises/32_value_at_risk.py
+
+
+================================================================================
+PHASE G: SYSTEM INTEGRATION
+================================================================================
+
+  Concept:  Event Loop Architecture
+  Task:     Build a main.py loop: fetch_tick → features → predict →
+            strategy → risk → execute → sleep(10).
+  File:     exercises/33_event_loop.py
+
+  Concept:  Paper Trading Simulator
+  Task:     Build OrderExecutor with paper_mode. Track trades, PnL, win rate.
+  File:     exercises/34_paper_trading.py
+
+  Concept:  Full Agent
+  Task:     Wire all components into a complete trading agent.
+            Run on historical data for 1080 ticks (3 hours of 10s ticks).
+  File:     exercises/35_full_agent.py
+
+  Concept:  Performance Analysis
+  Task:     After backtesting, generate a report: Sharpe, Max DD, Win Rate,
+            Total Trades, PnL curve plot.
+  File:     exercises/36_performance_report.py
+
+  Concept:  Research Report
+  Task:     Write a quantitative research report analyzing your agent's
+            performance, following the Asset Alpha report format.
+  File:     exercises/37_research_report.py
+
+================================================================================

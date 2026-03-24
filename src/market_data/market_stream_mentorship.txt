@@ -1,0 +1,34 @@
+Mentorship: 1.6 - The MarketStream & Event-Driven Architecture
+
+1. From Polling to Streaming
+============================
+In our `market_stream.py` implementation, we use "Polling" (using a `while` loop to ask the API for data repeatedly). 
+Professionally, this is inefficient. Hedge funds use **WebSockets** or **Direct Exchange Feeds**.
+- WebSockets: The server "pushes" data to us the millisecond a trade happens. It's much faster.
+- UDP/Multicast: In high-frequency trading (HFT), data is sent via UDP because it's even faster than TCP/WebSockets (though headers are simpler and there's no error correction).
+
+2. Architectural Design: The Observer Pattern
+=============================================
+Notice the `subscribe(callback)` method. This is the **Observer Pattern**. 
+In a complex trading system, you don't want the `MarketStream` to know what the `RiskEngine` or `StrategyEngine` does. 
+You simply say: "Hey, whenever you get data, tell everyone who is listening." 
+
+This makes the system "Decoupled"—you can add 10 different strategies listening to the same stream without changing a single line of code in the `MarketStream` class.
+
+3. Latency: The Quant's Enemy
+=============================
+Latency is the time it takes for a price change at the exchange to be reflected in your code.
+In our Python script:
+`API Request -> Internet -> OS Kernel -> Python Interpreter -> Your Code`
+
+A professional system (written in C++ or using FPGA hardware) targets a "Tick-to-Trade" latency of less than **1 microsecond**. Our Python polling setup has a latency of roughly **500 milliseconds to 2 seconds**. This is fine for swinging-based strategies, but impossible for Scalping or HFT.
+
+4. Real-World Improvements (Hedge Fund Level)
+=============================================
+- Multiprocessing: In Python, the GIL (Global Interpreter Lock) prevents true parallelism. Professional Python systems often run the `MarketStream` in a completely separate OS process from the `StrategyEngine` to ensure data consumption doesn't slow down signal calculation.
+- Timestamping: Professional streams have multiple timestamps: `ExchangeTime`, `ReceiptTime`, and `ProcessingTime`. This allows quants to measure and optimize their internal latency.
+
+5. Mentorship Questions
+=======================
+Q1: In our `start()` loop, we use `time.sleep()`. What is the danger of this if data processing takes longer than the sleep interval?
+Q2: Why is the 'Observer Pattern' better than just sticking the Strategy logic directly inside the `while` loop?

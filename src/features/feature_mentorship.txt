@@ -1,0 +1,31 @@
+Mentorship: 2.2 - Mathematical Deep-dive into Features
+
+1. Moving Average Crossover (The Trend Factor)
+==============================================
+Math: $MA_{signal} = SMA(P, 10) - SMA(P, 30)$
+- Why subtract? If the result is positive, the fast price is above the slow price, indicating an "Upward Trend." 
+- Intuition: It's like comparing the speed of a sprinter (10 days) vs. a marathon runner (30 days). When the sprinter speeds up past the marathoner, something fundamental is changing.
+
+2. Rolling Volatility (The Risk Factor)
+=======================================
+Math: $\sigma = \sqrt{\frac{\sum (R_i - \bar{R})^2}{N-1}} \times \sqrt{252}$
+- Log-Returns ($R_i$): We use log returns because they are "Time-Additive" and more symmetric than percentage returns.
+- Annualization ($\sqrt{252}$): Traders compare everything to a one-year baseline. 252 is the number of trading days in a year.
+- Intuition: Volatility doesn't tell you the direction, but it tells you the "Temperature." High volatility = high fear or high excitement.
+
+3. Momentum (The Behavioral Factor)
+====================================
+Math: $M = Price_t - Price_{t-n}$
+- Intuition: This captures the "Herding Effect." Humans tend to buy what is already going up. Momentum quantifies this.
+
+4. Z-Score Normalization (The Comparability Factor)
+===================================================
+Math: $z = \frac{x - \mu}{\sigma}$
+- Why it matters: Imagine AAPL has a volatility of 0.02 and TSLA has 0.08. An ML model will think TSLA is "bigger" just because the numbers are larger. 
+- Z-score makes them identical in scale. If AAPL has a Z-score of +2.0, it means it is 2 standard deviations away from its mean—exactly the same as TSLA with a +2.0 Z-score.
+
+5. Critical Concept: Lookahead Bias
+===================================
+In `apply_zscore`, why did we use `rolling(window=20)` instead of `df[col].mean()`?
+- If you use the global mean, you are using the price from DECEMBER to normalize the price in JANUARY. This is "Cheating" (Lookahead Bias). 
+- In a professional system, we only ever use data that was available at that specific microsecond in history.

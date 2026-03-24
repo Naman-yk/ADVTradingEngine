@@ -1,0 +1,397 @@
+================================================================================
+       SECTION 1 — SYSTEM DECONSTRUCTION
+================================================================================
+
+The Asset Alpha trading bot is a 6-layer production pipeline with a Meta-Layer,
+supported by 7 sub-strategies, an ML prediction engine, a dynamic risk manager,
+and a research-driven constraint optimization layer.
+
+================================================================================
+1. ARCHITECTURE COMPONENTS
+================================================================================
+
+  LAYER   MODULE                    FILE(S)                       RESPONSIBILITY
+  ─────────────────────────────────────────────────────────────────────────────
+  1 DATA  BrokerAPI + LiveFeed      broker_api.py, live_feed.py   Fetch OHLCV ticks, manage history queue (150 ticks)
+  2 FEAT  FeaturePipeline           feature_pipeline.py,          Generate 12 Z-scored features from raw OHLCV
+                                    indicators.py
+  3 MODEL ReturnPredictor           price_predictor.py            XGBoost binary classifier (UP/DOWN) with probability
+  4 STRAT StrategyManager           strategy_engine.py            Regime detection → route to 7 sub-strategies
+          + CashDecayAlphaEngine    cash_decay_alpha.py           Meta-Layer: deploy 50% core, hold, crash-protect
+  5 RISK  RiskManager               risk_manager.py               Dynamic risk score, Kill Switch, Kelly sizing
+  6 EXEC  OrderExecutor             order_executor.py             Signal → validated API trade (live or paper)
+
+  META    Smart Decay Shield v4.0   agent_final.py                Production agent: buy 59%, hold, crash-evade
+
+  What it does:  On every 10-second tick, data cascades through all 6 layers.
+                 Each layer can approve, modify, or reject the decision above it.
+  Why necessary: No single layer can make safe, profitable decisions alone.
+                 The layered approach separates concerns and prevents catastrophic
+                 coupling between signal generation and execution.
+  Knowledge req: Software engineering (layered architectures, separation of concerns),
+                 event-driven programming, Python OOP.
+
+
+================================================================================
+2. ALL ALGORITHMS USED
+================================================================================
+
+  a) Walk-Forward Validation (price_predictor.py)
+     What: Time-aware train/test split. Train on [0..N], test on [N+1..end].
+     Why:  Standard random splits leak future into past (lookahead bias).
+           This is the #1 killer of trading models.
+     Knowledge: Time series cross-validation, information leakage.
+
+  b) XGBoost Gradient Boosting (price_predictor.py)
+     What: Ensemble of 200 sequential decision trees. Each tree corrects
+           the errors of the previous one.
+     Why:  Dominates tabular financial data. Built-in regularization.
+           Provides feature importance rankings.
+     Knowledge: Decision trees, ensemble methods, gradient descent,
+                regularization (L1/L2), bias-variance tradeoff.
+
+  c) Dynamic Risk Scoring (risk_manager.py)
+     What: Composite score (0-100) from drawdown depth + losing streak.
+           Linearly scales max exposure from 60% down to 5%.
+     Why:  Prevents ruin during adverse regimes. Automates "taking chips
+           off the table" when losing.
+     Knowledge: Kelly Criterion, drawdown mathematics, risk of ruin.
+
+  d) Regime Detection (strategy_engine.py)
+     What: Classifies market as HIGH_VOLATILITY, SIDEWAYS, or NORMAL
+           using rolling volatility z-score thresholds.
+     Why:  Wrong strategy in wrong regime = catastrophic loss.
+           Trend Following dies in sideways markets.
+           Mean Reversion dies in trending markets.
+     Knowledge: Market regimes, volatility clustering, Hidden Markov Models.
+
+  e) Crash Detection (agent_final.py)
+     What: Triple-confirmation crash detector:
+           (1) 5-tick return < -0.3%
+           (2) All 5 consecutive ticks negative
+           (3) Price at 20-tick low
+     Why:  Only exits position on extreme, confirmed crashes.
+           False positives cost 0.20% round-trip fees.
+     Knowledge: Tail risk, drawdown detection, threshold optimization.
+
+  f) Fee-Aware Expected Move Estimation (trend_following.py)
+     What: Estimates expected price movement from volatility + momentum +
+           z-score + ML confidence. Only trades when expected move > 0.25%.
+     Why:  0.20% round-trip fee exceeds 99% of tick returns.
+           Must filter aggressively to avoid fee erosion.
+     Knowledge: Transaction cost analysis (TCA), breakeven analysis.
+
+  g) Fast Fourier Transform (research_patterns.py)
+     What: Decomposes price series into constituent frequencies.
+           Identified dominant cycle at ~958 ticks in live data.
+     Why:  Reveals hidden periodicities for timing entries.
+     Knowledge: Signal processing, Fourier analysis, spectral density.
+
+
+================================================================================
+3. STATISTICAL MODELS & DYNAMIC MODELS
+================================================================================
+
+  a) Autocorrelation Analysis (research_output.txt)
+     Finding: Lag-1 autocorrelation = -0.06 (training), -0.23 (live).
+     Meaning: Strongly mean-reverting at tick level. Prices snap back.
+     Model:   AR(1) process with negative coefficient.
+
+  b) Volatility Clustering (research_output.txt)
+     Finding: Volatility AR(1) = 0.9941 (training), 0.9925 (live).
+     Meaning: Volatility is highly persistent. High vol today → high vol tomorrow.
+     Model:   GARCH(1,1) or EWMA volatility.
+
+  c) Z-Score Normalization (feature_pipeline.py)
+     Formula: Z = (X - rolling_mean(20)) / rolling_std(20)
+     Why:     Converts non-stationary features into stationary ones.
+              ML models require stationary input distributions.
+
+  d) Log Returns (feature_pipeline.py, price_predictor.py)
+     Formula: r_t = ln(P_t / P_{t-1})
+     Why:     Additive across time (unlike simple returns).
+              More stationary than raw prices.
+
+
+================================================================================
+4. TRADING LOGIC — ALL 7 SUB-STRATEGIES + META-LAYER
+================================================================================
+
+  STRATEGY 1: Trend Following (trend_following.py)
+  ────────────────────────────────────────────────
+  Theory:   "The trend is your friend." Autocorrelation of returns.
+  Signal:   MA crossover (fast 10 > slow 30) + momentum z-score > 0.5
+  Entry:    Expected move > 0.25% (fee filter), vol z-score 0.3–3.0
+  Exit:     Stop-loss 0.2%, take-profit 0.5%, time-exit 60 bars
+  Regime:   Activated when volatility is HIGH (vol z-score > 1.0)
+  Risk:     Max 55% exposure, 6-tick cooldown between trades
+
+  STRATEGY 2: Mean Reversion (mean_reversion.py)
+  ────────────────────────────────────────────────
+  Theory:   "What goes up must come down to the average." Stationarity.
+  Signal:   Z-score deviation from 20-period mean + RSI extremes
+  Entry:    RSI < 30 (oversold buy) or RSI > 70 (overbought sell)
+  Exit:     RSI returns to 45-55, stop-loss 2%, take-profit 3%
+  Regime:   Activated when market is SIDEWAYS (vol z-score < -0.5)
+  Risk:     Max 15% exposure (smaller than trend, worse risk/reward)
+
+  STRATEGY 3: Funding Rate Arbitrage (funding_arbitrage.py)
+  ────────────────────────────────────────────────
+  Theory:   Collect funding payments via delta-neutral position.
+            Long spot + Short perpetual futures = market-neutral yield.
+  Signal:   Funding rate annualized > 20% APY
+  Exit:     APY compresses < 5%, or funding flips negative
+  Regime:   Always checked FIRST (risk-free yield works in all regimes)
+  Risk:     Max 40% allocation, APY-scaled sizing
+
+  STRATEGY 4: Volatility Breakout (volatility_breakout.py)
+  ────────────────────────────────────────────────
+  Theory:   After periods of low volatility (squeeze), explosive moves follow.
+  Signal:   Bollinger Band squeeze → expansion detection
+  Risk:     Tight stops, momentum confirmation required
+
+  STRATEGY 5: Momentum Scalper (momentum_scalper.py)
+  ────────────────────────────────────────────────
+  Theory:   Capture micro-momentum bursts within individual ticks.
+  Signal:   Acceleration of log returns + volume confirmation
+  Risk:     Very short hold time, small position sizes
+
+  STRATEGY 6: Microstructure Burst (microstructure_burst.py)
+  ────────────────────────────────────────────────
+  Theory:   Detect order flow imbalance from wick ratios and volume spikes.
+  Signal:   Wick ratio analysis + volume ratio > threshold
+  Risk:     Ultra-short holding period
+
+  STRATEGY 7: Double Lag Alpha (double_lag_alpha.py)
+  ────────────────────────────────────────────────
+  Theory:   Exploit the negative lag-1 autocorrelation (-0.23 in live data).
+  Signal:   If last tick was strongly negative → buy (mean reversion).
+  Priority: HIGHEST priority in the StrategyManager cascade.
+
+  META-LAYER: Smart Decay Shield v4.0 (agent_final.py)
+  ────────────────────────────────────────────────
+  Theory:   Cash decays at 0.02%/min. Over 3 hours = 3.54% loss if 100% cash.
+            Round-trip fee (0.20%) exceeds 99% of tick returns.
+            OPTIMAL ACTION: Deploy 59% immediately, hold, crash-protect.
+  Implementation: CashDecayAlphaEngine (core 50%) + StrategyManager (satellite 10%)
+
+
+================================================================================
+5. FEATURE ENGINEERING METHODS
+================================================================================
+
+  12 Pro-Level Features (feature_pipeline.py + indicators.py):
+
+  GROUP 1: Trend & Momentum
+    1. ma_crossover       SMA(10) - SMA(30). Positive = bullish.
+    2. momentum           Rate of change over 10 periods.
+    3. rsi                Relative Strength Index (14-period). 0-100 scale.
+    4. log_ret_1          ln(P_t / P_{t-1}). 1-period log return.
+    5. log_ret_3          3-period cumulative log return.
+    6. log_ret_5          5-period cumulative log return.
+    7. acceleration       log_ret_1 - (log_ret_5 / 5). Rate of change of momentum.
+
+  GROUP 2: Volatility
+    8. volatility         Rolling 20-period standard deviation of close.
+    9. atr                Average True Range (14-period). Range-based volatility.
+
+  GROUP 3: Volume & Microstructure
+    10. vol_ratio         Current volume / SMA(10) of volume. Spike detection.
+    11. upper_wick        (High - max(Open, Close)) / (High - Low). Selling pressure.
+    12. lower_wick        (min(Open, Close) - Low) / (High - Low). Buying pressure.
+
+  All 12 features are then Z-score normalized using a rolling 20-period window,
+  producing 12 additional _zscore columns (24 total columns available to ML).
+
+
+================================================================================
+6. DATA PIPELINES
+================================================================================
+
+  LiveFeed (live_feed.py):
+    • Connects to competition API via BrokerAPI.
+    • Maintains a rolling deque of 150 ticks (prevents memory growth).
+    • warm_up() pre-fetches historical ticks for indicator calculation.
+    • is_ready(N) returns True when enough ticks exist for warm-up.
+
+  DataLoader (data_loader.py):
+    • Loads historical CSV data for backtesting.
+    • Downloads from yfinance for development/training.
+    • Standardizes column names to lowercase.
+
+  Training Data:
+    • asset_alpha_training.csv: 44,567 bars of historical OHLCV.
+    • BTCUSDT-1m-2026-01.csv: 1-minute BTC/USDT candles.
+    • BTC_USD_historical_2014_2026.csv: Long-term BTC price history.
+
+
+================================================================================
+7. BACKTESTING SYSTEMS
+================================================================================
+
+  a) Paper Trading Mode (order_executor.py):
+     • Simulates trades locally with 0.1% fees.
+     • Tracks cash, shares, PnL, win/loss count.
+     • Identical interface to live trading (swap one flag).
+
+  b) Strategy-Level Backtests:
+     • backtest_asset_alpha.py: Tests full pipeline on training data.
+     • backtest_3h_aggressive.py: Simulates aggressive 3-hour sessions.
+     • backtest_btc_longterm.py: Long-term BTC backtesting.
+     • backtest_bitfinex.py: Tests on Bitfinex historical data.
+     • btc_backtest.py: Comprehensive BTC analysis.
+
+  c) Monte Carlo Simulation (referenced in research):
+     • 100 simulations with randomized parameters.
+     • Validates strategy robustness across scenarios.
+
+
+================================================================================
+8. OPTIMIZATION TECHNIQUES
+================================================================================
+
+  a) XGBoost Hyperparameters (finance-tuned):
+     • max_depth=4 (shallow trees prevent overfitting on noise)
+     • learning_rate=0.05 (small steps for robust convergence)
+     • subsample=0.8, colsample_bytree=0.8 (random sampling for regularization)
+     • reg_alpha=0.1 (L1 sparsity), reg_lambda=1.0 (L2 weight control)
+     • n_estimators=200 (enough trees without overfitting)
+
+  b) Meta-Strategy Optimization (optimize_meta_strategy.py):
+     • Grid search over deployment percentages (optimized to 59%).
+     • Fee-adjusted return calculation.
+     • Cash decay cost modeling.
+
+  c) Feature Selection:
+     • XGBoost feature_importances_ ranks which features matter most.
+     • Irrelevant features are implicitly down-weighted by regularization.
+
+
+================================================================================
+9. RISK MANAGEMENT LOGIC
+================================================================================
+
+  5 Defensive Layers (risk_manager.py):
+
+  LAYER 1: Dynamic Risk Score (0-100)
+    Components: Drawdown depth (0-100) + Losing streak (10 pts each, max 40)
+    Effect:     Score 0 → 60% max exposure. Score 50 → 30%. Score 90 → 6%.
+    Math:       scaling_factor = 1.0 - (risk_score / 100.0)
+
+  LAYER 2: Kill Switch (15% Max Drawdown)
+    Trigger:    If net_worth drops 15% below peak_net_worth
+    Action:     Liquidate ALL positions immediately. Freeze trading.
+    Purpose:    Prevents "Risk of Ruin" (asymmetry of losses).
+
+  LAYER 3: Cooldown Periods
+    Trigger:    2 consecutive losing sell trades
+    Action:     Skip next 2 ticks before allowing new entries
+    Purpose:    Prevents revenge trading and emotional overreaction
+
+  LAYER 4: Fee/Dust Filter
+    Rule:       Reject trades with value < $50
+    Purpose:    0.1% fee on a $10 trade = $0.01 fee for $0.005 expected profit
+
+  LAYER 5: Position Limits
+    Hard cap:   60% of net worth (server-enforced, we pre-check)
+    Dynamic:    Scales down with risk score
+    Fee buffer: Cash reserved for 0.1% transaction fee on buys
+
+  Kelly Criterion (Half-Kelly):
+    Formula:    f* = (2p - 1) * 0.5 where p = win probability
+    Purpose:    Optimal bet sizing for long-term growth
+    Safety:     Half-Kelly reduces variance while maintaining 75% of growth rate
+
+
+================================================================================
+10. INFRASTRUCTURE DESIGN
+================================================================================
+
+  Event-Driven Polling Loop (main.py, agent_final.py):
+    while True:
+        tick = broker.get_price()        # Layer 1
+        portfolio = broker.get_portfolio()
+        features = pipeline.generate(df)  # Layer 2
+        prediction = model.predict(X)     # Layer 3
+        decision = strategy.run(features) # Layer 4
+        approved = risk.validate(trade)   # Layer 5
+        executor.execute(approved)        # Layer 6
+        time.sleep(10)                    # Wait for next tick
+
+  Adapter Pattern (broker_api.py):
+    • HTTP wrapper with exponential backoff retry (1s, 2s, 4s).
+    • Isolates API communication from business logic.
+    • Can swap broker without touching strategy code.
+
+  Environment Configuration:
+    • API_URL and TEAM_API_KEY read from environment variables.
+    • No hardcoded secrets in source code.
+
+
+================================================================================
+11. RESEARCH WORKS
+================================================================================
+
+  a) Quantitative Research Report (Asset Alpha Competition):
+     • Analyzed 44,567 bars of training data.
+     • Analyzed 1,946 ticks of live market data.
+     • Ran 100 Monte Carlo simulations.
+     • Backtested 6 strategy archetypes across 40+ sessions.
+     • Key Finding: Active trading is structurally unprofitable due to
+       0.20% round-trip fee exceeding 99% of tick-level returns.
+
+  b) research_patterns.py — Statistical Pattern Discovery:
+     • Return autocorrelation (Lags 1-50): Negative Lag-1 = mean reversion.
+     • Volatility clustering: AR(1) = 0.99+ = persistent volatility.
+     • FFT cycle detection: Dominant cycle ~958 ticks.
+     • Volume impact analysis: Volume spikes → exhaustion, not continuation.
+     • Short-horizon predictability: Feature-return correlations.
+
+  c) research_output.txt — Raw Statistical Findings:
+     • Training: Lag-1 autocorr = -0.062, Vol AR(1) = 0.9941
+     • Live:     Lag-1 autocorr = -0.239, Vol AR(1) = 0.9925
+
+  d) deep_pattern_discovery.py — Advanced pattern mining.
+  e) optimize_meta_strategy.py — Grid search for optimal deployment %.
+  f) scratch_alpha_hunt.py, scratch_train_hunt.py — Exploratory alpha research.
+
+
+================================================================================
+12. TASK & IMPLEMENTATION FILES
+================================================================================
+
+  CURRICULUM.txt:        Official reading order for all mentorship materials.
+  README.txt:            Competition submission overview.
+  CURRICULUM phases:
+    Phase 1: Market Data Layer (microstructure → data_loader → market_stream)
+    Phase 2: Feature Engineering (theory → indicators → pipeline)
+    Phase 3: Prediction Models (theory → XGBoost → evaluation)
+    Phase 4: Strategy Engine (trend → mean_rev → funding_arb → engine)
+
+
+================================================================================
+13. ALL MENTORSHIP & THEORY FILES
+================================================================================
+
+  src/market_data/market_microstructure.txt — Order books, liquidity, slippage
+  src/market_data/data_loader_mentorship.txt — Data loading patterns
+  src/market_data/market_stream_mentorship.txt — Live streaming architecture
+  src/market_data/data_ingestion_patterns.txt — ETL pipeline patterns
+  src/market_data/base_data_source.txt — Abstract data source design
+
+  src/features/feature_engineering_theory.txt — Why raw prices fail ML
+  src/features/feature_mentorship.txt — Indicator implementation guide
+
+  src/models/model_mentorship.txt — Statistical vs ML models, XGBoost, LSTM
+  src/models/price_predictor_mentorship.txt — Walk-forward validation theory
+
+  src/strategy/strategy_engine_mentorship.txt — Regime-based allocation
+  src/strategy/trend_following_mentorship.txt — Momentum theory
+  src/strategy/mean_reversion_mentorship.txt — Stat arb theory
+  src/strategy/funding_arbitrage_mentorship.txt — Delta-neutral yield
+
+  src/risk/risk_manager_mentorship.txt — VaR, hedging, kill switches
+
+  src/execution/execution_mentorship.txt — Order types, slippage, TWAP/VWAP
+
+================================================================================

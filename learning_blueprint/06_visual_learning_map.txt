@@ -1,0 +1,341 @@
+================================================================================
+       SECTION 6 — VISUAL LEARNING MAP
+================================================================================
+
+ASCII diagrams of every major system component.
+
+
+================================================================================
+DIAGRAM 1: COMPLETE SYSTEM ARCHITECTURE (6-LAYER + META-LAYER)
+================================================================================
+
+  ┌──────────────────────────────────────────────────────────────────────────┐
+  │                     ASSET ALPHA TRADING AGENT                          │
+  │                                                                        │
+  │  ┌──────────────────────────────────────────────────────────────────┐  │
+  │  │  META-LAYER: Smart Decay Shield v4.0    (agent_final.py)        │  │
+  │  │  ┌──────────────────┐  ┌─────────────────────────────────────┐  │  │
+  │  │  │ CashDecayAlpha   │  │  7-Strategy StrategyManager         │  │  │
+  │  │  │  Deploy 50%      │  │  (satellite alpha, 10% of capital)  │  │  │
+  │  │  │  Hold Forever    │  │  DoubleLag → MicroBurst → VolBreak  │  │  │
+  │  │  │  Crash-Protect   │  │  → MomScalp → Trend/MeanRev        │  │  │
+  │  │  └──────────────────┘  └─────────────────────────────────────┘  │  │
+  │  └──────────────────────────────────────────────────────────────────┘  │
+  │                                                                        │
+  │  ┌──────────────────────────────────────────────────────────────────┐  │
+  │  │                   6-LAYER PIPELINE                               │  │
+  │  │                                                                  │  │
+  │  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐       │  │
+  │  │  │ LAYER 1  │→│ LAYER 2  │→│ LAYER 3  │→│ LAYER 4  │       │  │
+  │  │  │  DATA    │  │ FEATURES │  │  MODEL   │  │ STRATEGY │       │  │
+  │  │  │BrokerAPI │  │Pipeline  │  │XGBoost   │  │Manager   │       │  │
+  │  │  │LiveFeed  │  │12 Feats  │  │P(UP/DN)  │  │7 Strats  │       │  │
+  │  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘       │  │
+  │  │       │              │              │              │            │  │
+  │  │       │              │              │              ▼            │  │
+  │  │       │              │              │       ┌──────────┐       │  │
+  │  │       │              │              │       │ LAYER 5  │       │  │
+  │  │       │              │              │       │   RISK   │       │  │
+  │  │       │              │              │       │Kill/Size │       │  │
+  │  │       │              │              │       └──────────┘       │  │
+  │  │       │              │              │              │            │  │
+  │  │       │              │              │              ▼            │  │
+  │  │       │              │              │       ┌──────────┐       │  │
+  │  │       │              │              │       │ LAYER 6  │       │  │
+  │  │       │              │              │       │   EXEC   │       │  │
+  │  │       │              │              │       │OrderExec │       │  │
+  │  │       │              │              │       └──────────┘       │  │
+  │  └──────────────────────────────────────────────────────────────────┘  │
+  └──────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+                          ┌──────────────────┐
+                          │  COMPETITION API  │
+                          │ POST /api/buy     │
+                          │ POST /api/sell    │
+                          │ GET  /api/price   │
+                          └──────────────────┘
+
+
+================================================================================
+DIAGRAM 2: DATA FLOW (Per Tick)
+================================================================================
+
+  Competition Server
+       │
+       │  GET /api/price
+       ▼
+  ┌─────────────┐
+  │  Raw OHLCV  │  {open, high, low, close, volume, tick_number}
+  │  + Portfolio │  {cash, shares, net_worth, pnl_pct}
+  └──────┬──────┘
+         │
+         ▼
+  ┌─────────────────────────────┐
+  │  LiveFeed History Queue     │  deque(maxlen=150)
+  │  Append new tick            │  150 ticks = 25 minutes of history
+  │  Convert to DataFrame      │  pd.DataFrame(list(history))
+  └──────────────┬──────────────┘
+                 │
+                 ▼
+  ┌─────────────────────────────┐
+  │  FeaturePipeline.generate() │
+  │  ┌────────────────────────┐ │
+  │  │ Raw Indicators (12):   │ │
+  │  │ SMA10, SMA30, RSI,    │ │
+  │  │ ATR, Vol, MomReturn,  │ │
+  │  │ LogRet1/3/5, Accel,   │ │
+  │  │ VolRatio, Wicks        │ │
+  │  └────────────────────────┘ │
+  │  ┌────────────────────────┐ │
+  │  │ Z-Score Normalized:    │ │
+  │  │ All 12 features →     │ │
+  │  │ (X - mean(20))        │ │
+  │  │   / std(20)           │ │
+  │  │ = 12 _zscore cols     │ │
+  │  └────────────────────────┘ │
+  └──────────────┬──────────────┘
+                 │  24-column feature matrix
+                 ▼
+  ┌─────────────────────────────┐
+  │  ReturnPredictor.predict()  │
+  │  Input: feature vector      │
+  │  Model: XGBClassifier       │
+  │  Output: {                  │
+  │    direction: 1 (UP),       │
+  │    probability: 0.62,       │
+  │    confidence: "moderate"   │
+  │  }                          │
+  └──────────────┬──────────────┘
+                 │
+                 ▼
+  ┌─────────────────────────────┐
+  │  StrategyManager.run()      │
+  │  1. Detect Regime           │  vol > 1.0 → HIGH_VOL
+  │  2. Run all 7 strategies    │  DoubleLag → MicroBurst → ...
+  │  3. Priority selection      │  First non-HOLD wins
+  │  4. Fee gate check          │  Expected move > 0.14%?
+  │  Output: {action: "BUY",    │
+  │    size: 15000, reason: ... }│
+  └──────────────┬──────────────┘
+                 │
+                 ▼
+  ┌─────────────────────────────┐
+  │  RiskManager.validate()     │
+  │  1. Check kill switch       │  (15% drawdown?)
+  │  2. Check cooldown          │  (2 consecutive losses?)
+  │  3. Check risk score        │  (Dynamic exposure cap)
+  │  4. Check position limit    │  (60% max)
+  │  5. Check dust filter       │  (< $50 trade?)
+  │  Output: approved or        │
+  │         rejected trade      │
+  └──────────────┬──────────────┘
+                 │
+                 ▼
+  ┌─────────────────────────────┐
+  │  OrderExecutor.execute()    │
+  │  ┌──────────────────────┐   │
+  │  │ Live: POST /api/buy  │   │
+  │  │ Paper: simulate      │   │
+  │  └──────────────────────┘   │
+  │  Log trade, update PnL      │
+  └─────────────────────────────┘
+
+
+================================================================================
+DIAGRAM 3: STRATEGY PRIORITY CASCADE
+================================================================================
+
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  StrategyManager: Priority Selection Order                      │
+  │                                                                 │
+  │  PRIORITY 1 (HIGHEST):  DoubleLagAlpha                         │
+  │    └── Exploits negative lag-1 autocorrelation (-0.23)          │
+  │        If last tick strongly negative → BUY (mean revert)      │
+  │                                                                 │
+  │  PRIORITY 2:  MicrostructureBurst                               │
+  │    └── Order flow imbalance from wick ratios + volume spikes   │
+  │                                                                 │
+  │  PRIORITY 3:  VolatilityBreakout                                │
+  │    └── Bollinger Band squeeze → expansion detection            │
+  │                                                                 │
+  │  PRIORITY 4:  MomentumScalper                                   │
+  │    └── Micro-momentum bursts within ticks                      │
+  │                                                                 │
+  │  PRIORITY 5 (REGIME-DEPENDENT):                                 │
+  │    ├── IF HIGH_VOL  → TrendFollowing                           │
+  │    ├── IF SIDEWAYS  → MeanReversion                            │
+  │    └── IF NORMAL    → TrendFollowing, fallback MeanReversion   │
+  │                                                                 │
+  │  ALWAYS CHECKED: FundingArbitrage (risk-free yield)            │
+  │    └── If no directional signal fires, check for arb yield     │
+  │                                                                 │
+  │         ALL SIGNALS pass through:                               │
+  │         ┌──────────────────────────┐                            │
+  │         │ MANAGER FEE GATE         │                            │
+  │         │ • 4-tick cooldown        │                            │
+  │         │ • Confidence > 0.45      │                            │
+  │         │ • Displacement > 0.12%   │                            │
+  │         │ • Vol > 15th percentile  │                            │
+  │         │ • Expected move > 0.14%  │                            │
+  │         └──────────────────────────┘                            │
+  └─────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+DIAGRAM 4: FEATURE PIPELINE INTERNALS
+================================================================================
+
+  Raw OHLCV DataFrame (150 rows × 5 columns)
+       │
+       ├──→ SMA(10)  ──┐
+       ├──→ SMA(30)  ──┤
+       │               ▼
+       │         ma_crossover = SMA(10) - SMA(30)
+       │
+       ├──→ Δclose / close.shift(N) ──→ momentum (10-period)
+       │
+       ├──→ Gain/Loss separation ──→ RS ──→ RSI(14) ──→ rsi
+       │
+       ├──→ max(H-L, |H-Cprev|, |L-Cprev|) ──→ ATR(14) ──→ atr
+       │
+       ├──→ rolling(20).std() ──→ volatility
+       │
+       ├──→ ln(C_t / C_{t-1}) ──→ log_ret_1
+       ├──→ sum(log_ret, 3)   ──→ log_ret_3
+       ├──→ sum(log_ret, 5)   ──→ log_ret_5
+       │
+       ├──→ log_ret_1 - (log_ret_5/5) ──→ acceleration
+       │
+       ├──→ volume / SMA(volume, 10) ──→ vol_ratio
+       │
+       ├──→ (H - max(O,C)) / (H-L) ──→ upper_wick
+       └──→ (min(O,C) - L) / (H-L) ──→ lower_wick
+                │
+                ▼
+  12 Raw Features ──→ Z-Score Normalization ──→ 12 _zscore Features
+                      Z = (X - mean(20)) / std(20)
+                │
+                ▼
+  24-column Model-Ready Matrix
+
+
+================================================================================
+DIAGRAM 5: RISK MANAGER STATE MACHINE
+================================================================================
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │                    RISK MANAGER STATE                        │
+  │                                                             │
+  │  ┌──────────────┐                                           │
+  │  │  NORMAL MODE │ ←── default at start                     │
+  │  │              │                                           │
+  │  │  max_exposure = 60% × scaling_factor                    │
+  │  │  scaling_factor = 1.0 - (risk_score / 100)             │
+  │  │                                                          │
+  │  │  risk_score = f(drawdown, losing_streak)                │
+  │  │  drawdown_score = (dd / max_dd) × 100                  │
+  │  │  streak_score = 10 × consecutive_losses (max 40)        │
+  │  │                                                          │
+  │  │  Example: 5% drawdown + 2 losses                        │
+  │  │  risk_score = 33.3 + 20 = 53.3                         │
+  │  │  scaling = 1.0 - 0.533 = 0.467                         │
+  │  │  max_exposure = 60% × 0.467 = 28%                      │
+  │  └──────┬───────┘                                           │
+  │         │                                                    │
+  │         │  IF drawdown > 15%                                │
+  │         ▼                                                    │
+  │  ┌──────────────┐                                           │
+  │  │  KILLED MODE │  ← PERMANENT until session restart       │
+  │  │              │                                           │
+  │  │  Liquidate all positions immediately                    │
+  │  │  Reject ALL trade requests                              │
+  │  │  max_exposure = 0%                                      │
+  │  │                                                          │
+  │  │  Purpose: Prevent Risk of Ruin                          │
+  │  │  "The second rule is don't forget the first rule"       │
+  │  └──────────────┘                                           │
+  │                                                             │
+  │  COOLDOWN (within NORMAL mode):                             │
+  │  ┌──────────────┐                                           │
+  │  │ 2 consecutive│                                           │
+  │  │ losses       │ → Skip next 2 ticks before new entry     │
+  │  │              │   Prevents revenge trading                │
+  │  └──────────────┘                                           │
+  └─────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+DIAGRAM 6: EXECUTION PIPELINE
+================================================================================
+
+  Strategy Decision: "BUY $15,000 worth"
+       │
+       ▼
+  ┌─────────────────────────┐
+  │ RiskManager.validate()  │
+  │ ├─ Kill switch check    │ → REJECTED if killed
+  │ ├─ Cooldown check       │ → REJECTED if in cooldown
+  │ ├─ Position limit check │ → SIZE REDUCED to dynamic max
+  │ ├─ Fee buffer check     │ → CASH reserved for 0.1% fee
+  │ └─ Dust filter          │ → REJECTED if trade < $50
+  └──────────┬──────────────┘
+             │ Approved: "BUY 100 shares"
+             ▼
+  ┌─────────────────────────────────────────┐
+  │ OrderExecutor.execute_signal()          │
+  │ ├─ LIVE MODE:                           │
+  │ │   BrokerAPI._request("POST", "/buy")  │
+  │ │   ├─ Attempt 1 (immediate)            │
+  │ │   ├─ Attempt 2 (wait 1s)              │
+  │ │   └─ Attempt 3 (wait 2s)             │
+  │ │                                       │
+  │ └─ PAPER MODE:                          │
+  │     Paper cash -= qty × price × 1.001   │
+  │     Paper shares += qty                 │
+  └──────────┬──────────────────────────────┘
+             │
+             ▼
+  ┌─────────────────────────┐
+  │ Trade Log Updated       │
+  │ ├─ tick, action, qty    │
+  │ ├─ price, pnl_pct      │
+  │ └─ win/loss counter     │
+  └─────────────────────────┘
+
+
+================================================================================
+DIAGRAM 7: SMART DECAY SHIELD v4.0 DECISION TREE (agent_final.py)
+================================================================================
+
+  TICK 1:
+       │
+       ├── Is capital deployed? NO
+       │   └── BUY 59% of capital immediately
+       │       └── "Cash decay = 0.02%/min. Holding cash is the enemy."
+       │
+  TICK 2+:
+       │
+       ├── Do we hold shares? YES
+       │   │
+       │   ├── CRASH DETECTOR (3-factor confirmation):
+       │   │   ├── 5-tick return < -0.3%? ────┐
+       │   │   ├── All 5 ticks negative? ─────┤ ALL THREE must be TRUE
+       │   │   └── Price at 20-tick low? ─────┘
+       │   │        │
+       │   │        ├── YES → Emergency SELL all shares
+       │   │        │         └── Wait 3 ticks → RE-BUY
+       │   │        │
+       │   │        └── NO → HOLD. Do nothing.
+       │   │                 "The best trade is no trade."
+       │   │
+       │   └── Satellite Alpha (10% of capital):
+       │       └── StrategyManager runs 7 sub-strategies
+       │           └── Fee gate filters 99% of signals
+       │
+       └── WHY THIS WINS:
+           ├── Cash decay cost of NOT deploying: 3.54% over 3 hours
+           ├── Round-trip fee of deploying + selling: 0.20%
+           └── 3.54% saved > 0.20% cost = NET POSITIVE
+
+================================================================================

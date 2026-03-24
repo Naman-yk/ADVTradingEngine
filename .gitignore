@@ -1,0 +1,18 @@
+# Environments
+.env
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# IDEs
+.vscode/
+.idea/
+
+# Data and Logs
+*.csv
+data/
+*.log

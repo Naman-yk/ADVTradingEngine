@@ -1,0 +1,46 @@
+Mentorship: 1.1 - The Market Data Layer Abstraction
+
+1. Financial Theory: Market Microstructure & Data Types
+======================================================
+In every professional trading system, the Market Data Layer is the most critical dependency. High-frequency or even low-frequency strategies live and die by data quality.
+
+There are three main types of data you will encounter in a hedge fund:
+a) L1 (Level 1): Best bid and ask price (Top of Book).
+b) L2 (Level 2): The full Limit Order Book (LOB) showing the depth of orders at different price levels.
+c) OHLCV (Open, High, Low, Close, Volume): This is "bar data" or "candlestick data," which is what we will use for our initial strategy.
+
+Financial Concept: Survivor Bias
+When hedge funds select data sources, they worry about "Survivor Bias"—using only data from stocks that currently exist. Professional systems include "delisted stocks" to ensure their backtests aren't unrealistically profitable.
+
+2. System Design Rationale: Dependency Inversion
+================================================
+Why did we start with an Abstract Base Class (ABC)? 
+In system design, this is called the "Dependency Inversion Principle."
+
+If we hard-coded 'yfinance' everywhere, and then decided to switch to a paid professional provider like Interactive Brokers or Bloomberg APU, we would have to rewrite the entire codebase.
+
+By using the `MarketDataSource` abstraction, the Strategy Engine doesn't need to know WHERE the data comes from; it only needs to know that it follows our interface.
+
+3. Real-World Hedge Fund Implementation
+=======================================
+Hedge funds rarely use a single data provider. They implement "Data Quality Monitors" (DQM) that sit inside the data layer. 
+
+If Bloomberg says AAPL is $150 and ICE (Intercontinental Exchange) says it's $149.50, the system triggers an alert. In our code, this looks like a "Router" or "Aggregator" source that inherits from this base class.
+
+4. Implementation Review
+========================
+Line 5: `class MarketDataSource(ABC):` 
+- Inheriting from ABC (Abstract Base Class) forces any developer to implement the methods we defined. It's a "blueprint."
+
+Line 12: `@abstractmethod`
+- This decorator ensures that if you try to instantiate a class that hasn't implemented `get_data`, Python will throw an error immediately at runtime.
+
+5. Suggested Professional Improvements
+======================================
+- Schema Validation: Use libraries like `Pydantic` or `Pandas-Schema` to ensure that even if the API changes, our system rejects the data if it doesn't meet our "Gold Standard" format.
+- Caching: Professional systems always have a "Local Data Warehouse" (like Parquet files or a TimescaleDB). Fetching from an API is a fallback, not the primary path.
+
+6. Mentor Mentality Check (Questions for You)
+=============================================
+Q1: If you switch from daily data to 1-minute data, does the `MarketDataSource` interface need to change?
+Q2: Why is 'Volume' considered one of the most important metrics in this layer for identifying institutional movements?

@@ -1,0 +1,49 @@
+
+--- Analyzing Training Data (OHLCV) (44567 rows) ---
+
+STEP 1: Return Autocorrelation (Lags 1-50)
+Top significant lags: [(1, np.float64(-0.062465612840311345)), (19, np.float64(0.02345698863242675)), (3, np.float64(0.02160138340290521)), (45, np.float64(0.01927527426869136)), (43, np.float64(-0.018979042686524797)), (2, np.float64(-0.017383445657179294)), (42, np.float64(0.015322917705170228)), (9, np.float64(-0.015236376974509224)), (39, np.float64(0.014510822118301372)), (23, np.float64(-0.014389092822472915))]
+
+STEP 2: Volatility Clustering
+Volatility AR(1): 0.9941
+
+STEP 3: Volume Impact
+Volume Ratio correlation with next 3-tick return: 0.0134
+
+STEP 4: Cycle Detection (FFT)
+Dominant cycle period: 44537.00 ticks
+
+STEP 5: Range Expansion
+Rolling range correlation with next 5-tick move size: 0.4037
+
+STEP 6: Short-Horizon Predictability
+Feature 'recent_return_3' correlation with next 3-tick return: -0.0145
+Feature 'recent_return_5' correlation with next 3-tick return: -0.0117
+Feature 'rolling_vol' correlation with next 3-tick return: -0.0026
+Feature 'z_score' correlation with next 3-tick return: -0.0051
+Feature 'volume_ratio' correlation with next 3-tick return: 0.0134
+Fetching live data from https://algotrading.sanyamchhabra.in/api/history...
+
+--- Analyzing Live Data (Ticks) (1946 rows) ---
+
+STEP 1: Return Autocorrelation (Lags 1-50)
+Top significant lags: [(1, np.float64(-0.23888163894356595)), (3, np.float64(0.1432236696974076)), (30, np.float64(-0.0711536276320836)), (9, np.float64(0.06823144315092122)), (11, np.float64(0.06407811449522813)), (29, np.float64(0.05903147609200314)), (8, np.float64(-0.05294055405985189)), (49, np.float64(-0.05271408703341543)), (47, np.float64(-0.05261291661175407)), (2, np.float64(0.048998591079793076))]
+
+STEP 2: Volatility Clustering
+Volatility AR(1): 0.9925
+
+STEP 3: Volume Impact
+Volume Ratio correlation with next 3-tick return: -0.0637
+
+STEP 4: Cycle Detection (FFT)
+Dominant cycle period: 958.00 ticks
+
+STEP 5: Range Expansion
+Rolling range correlation with next 5-tick move size: 0.3039
+
+STEP 6: Short-Horizon Predictability
+Feature 'recent_return_3' correlation with next 3-tick return: 0.1161
+Feature 'recent_return_5' correlation with next 3-tick return: 0.0760
+Feature 'rolling_vol' correlation with next 3-tick return: 0.1088
+Feature 'z_score' correlation with next 3-tick return: 0.0622
+Feature 'volume_ratio' correlation with next 3-tick return: -0.0637

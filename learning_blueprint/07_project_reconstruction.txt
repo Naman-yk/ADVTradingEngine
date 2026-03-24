@@ -1,0 +1,398 @@
+================================================================================
+       SECTION 7 — PROJECT RECONSTRUCTION (FROM SCRATCH)
+================================================================================
+
+Step-by-step milestones to rebuild the entire system independently.
+Each milestone builds on the previous one. Do not skip milestones.
+
+
+================================================================================
+MILESTONE 1: DATA INGESTION SYSTEM
+================================================================================
+
+  Goal:     Fetch live market data and maintain a rolling history.
+
+  Files to build:
+    broker_api.py    — HTTP client with retry logic
+    live_feed.py     — Rolling deque of 150 ticks
+    data_loader.py   — CSV loader for backtesting
+
+  Key decisions:
+    • Use environment variables for API credentials (never hardcode).
+    • Implement exponential backoff: 1s, 2s, 4s between retries.
+    • Rolling window size = 150 ticks (enough for longest indicator).
+    • Standardize column names to lowercase immediately.
+
+  Verification:
+    • Connect to any public API (CoinGecko, Binance).
+    • Verify deque maintains exactly 150 items.
+    • Run for 10 minutes without crashing.
+
+  Knowledge required:
+    • Python requests library
+    • Error handling (try/except)
+    • Collections.deque
+    • REST API concepts
+
+
+================================================================================
+MILESTONE 2: FEATURE ENGINEERING PIPELINE
+================================================================================
+
+  Goal:     Transform raw OHLCV ticks into model-ready feature matrix.
+
+  Files to build:
+    indicators.py       — Individual indicator functions
+    feature_pipeline.py — Pipeline class that orchestrates all indicators
+
+  12 Features to implement (in order):
+    1. SMA(10), SMA(30), ma_crossover = SMA10 - SMA30
+    2. momentum = percentage change over 10 periods
+    3. RSI(14) = 100 - 100/(1 + avg_gain/avg_loss)
+    4. ATR(14) = SMA of True Range
+    5. volatility = rolling(20).std() of close
+    6. log_ret_1, log_ret_3, log_ret_5
+    7. acceleration = log_ret_1 - (log_ret_5 / 5)
+    8. vol_ratio = volume / SMA(volume, 10)
+    9. upper_wick = (H - max(O,C)) / (H-L)
+    10. lower_wick = (min(O,C) - L) / (H-L)
+
+  Z-Score normalization:
+    For each feature: Z = (X - rolling(20).mean()) / rolling(20).std()
+    Handle NaN: fillna(0) after normalization.
+
+  Verification:
+    • Feed 500 rows of BTC CSV data. Verify no NaN in output.
+    • Compare RSI output to pandas-ta library.
+    • Ensure output shape = (N, 24) — 12 raw + 12 Z-scored.
+
+  Knowledge required:
+    • Pandas vectorized operations (rolling, shift, diff)
+    • Mathematical definitions of each indicator
+    • Z-score normalization theory
+
+
+================================================================================
+MILESTONE 3: PREDICTION MODEL
+================================================================================
+
+  Goal:     Train XGBoost to predict next-tick return direction.
+
+  Files to build:
+    price_predictor.py — Complete ReturnPredictor class
+
+  Key methods:
+    1. prepare_data(df):
+       • Generate features using FeaturePipeline
+       • Create target: y = 1 if next_return > 0, else 0
+       • CRITICAL: shift target by -1 to prevent lookahead bias
+
+    2. walk_forward_split(X, y, n_splits=5):
+       • Divide data chronologically into N expanding folds
+       • Each fold: train on [0..i], test on [i+1..i+chunk]
+       • NEVER shuffle. NEVER random split.
+
+    3. train(X_train, y_train):
+       • XGBClassifier with finance-tuned hyperparameters:
+         max_depth=4, learning_rate=0.05, n_estimators=200,
+         subsample=0.8, colsample_bytree=0.8,
+         reg_alpha=0.1, reg_lambda=1.0
+
+    4. evaluate(X_test, y_test):
+       • ML metrics: accuracy, precision, recall, F1
+       • Financial metrics: Sharpe Ratio of predictions, max DD
+       • Feature importance ranking
+
+    5. predict(features):
+       • Return {direction: 1, probability: 0.62, confidence: "moderate"}
+
+    6. save_model() / load_model():
+       • joblib serialization of model + scaler
+
+  Verification:
+    • Walk-forward Sharpe > 0.5 out-of-sample (not in-sample!)
+    • Feature importances are reasonable (not dominated by one feature)
+    • Model file loads correctly in a fresh Python session
+
+  Knowledge required:
+    • XGBoost library
+    • Binary classification concepts
+    • Walk-forward validation methodology
+    • joblib model serialization
+
+
+================================================================================
+MILESTONE 4: STRATEGY LAYER
+================================================================================
+
+  Goal:     Route ML predictions to the right strategy based on regime.
+
+  Files to build:
+    regime_detector.py      — Classify market regime
+    trend_following.py      — Trend strategy (high vol)
+    mean_reversion.py       — Mean reversion (sideways)
+    funding_arbitrage.py    — Delta-neutral yield (always checked)
+    strategy_engine.py      — StrategyManager coordinator
+
+  StrategyEngine.evaluate_market(features):
+    vol = features['volatility_zscore']
+    if vol > 1.0:  return "HIGH_VOLATILITY"
+    elif vol < -0.5: return "SIDEWAYS"
+    else: return "NORMAL"
+
+  TrendFollowingStrategy.run(features, capital, prediction):
+    • Signal: MA cross > 0 AND momentum z-score > 0.5
+    • Fee filter: expected_move > 0.25%
+    • Entry: vol z-score between 0.3 and 3.0
+    • Exit: stop-loss 0.2%, take-profit 0.5%, time-exit 60 bars
+    • Position sizing: volatility-adjusted, max 55%
+
+  MeanReversionStrategy.run(features, capital, prediction):
+    • Signal: Z-score < -2 (oversold) or RSI < 30
+    • Exit: Z-score returns toward 0, or stop-loss 2%
+    • Position sizing: smaller than trend (15% max)
+
+  StrategyManager.run(features, prediction):
+    • Run all strategies
+    • Priority cascade: DoubleLag → MicroBurst → VolBreak → MomScalp → Directional
+    • Manager fee gate: cooldown + confidence + displacement + vol filter
+    • Return final action + size + reason
+
+  Verification:
+    • Regime detector classifies BTC data into reasonable regimes
+    • Trend strategy fires only in high-vol periods
+    • Mean reversion fires only in sideways periods
+    • Fee gate filters >90% of raw signals (expected in this market)
+
+  Knowledge required:
+    • Trading strategy theory (trend following, mean reversion)
+    • Regime detection methodology
+    • Fee-aware decision making
+
+
+================================================================================
+MILESTONE 5: RISK MANAGEMENT
+================================================================================
+
+  Goal:     Build the gatekeeper that prevents catastrophic losses.
+
+  Files to build:
+    risk_manager.py — Complete RiskManager class
+
+  Key state variables:
+    peak_net_worth:     Highest portfolio value seen
+    consecutive_losses: Count of sequential losing sell trades
+    is_killed:          Boolean kill switch (permanent until restart)
+    risk_score:         Dynamic score 0-100
+
+  Key methods:
+    1. _calculate_risk_score():
+       drawdown_score = (drawdown / max_drawdown) × 100
+       streak_score = 10 × consecutive_losses (max 40)
+       risk_score = max(drawdown_score, streak_score)
+
+    2. _dynamic_max_position(net_worth):
+       scaling_factor = 1.0 - (risk_score / 100)
+       return net_worth × 0.60 × scaling_factor
+       (ranges from 60% at score=0 to 0% at score=100)
+
+    3. validate_trade(action, amount, price, net_worth):
+       Checks: kill switch → cooldown → dust filter → position limit
+       Returns: approved action + approved amount, or "HOLD"
+
+  Kill Switch logic:
+    if net_worth < peak_net_worth × (1 - 0.15):
+        is_killed = True  # PERMANENT
+        liquidate_all_positions()
+        reject_all_future_trades()
+
+  Verification:
+    • Simulate 100 trades with alternating wins/losses.
+    • Verify risk_score rises after losses.
+    • Verify max_position shrinks as risk_score rises.
+    • Verify kill switch activates at exactly 15% drawdown.
+    • Verify kill switch is PERMANENT (no recovery).
+
+  Knowledge required:
+    • Kelly Criterion mathematics
+    • Drawdown calculation and implications
+    • Risk of ruin probability
+    • Position sizing theory
+
+
+================================================================================
+MILESTONE 6: EXECUTION ENGINE
+================================================================================
+
+  Goal:     Translate validated signals into actual or simulated trades.
+
+  Files to build:
+    order_executor.py — OrderExecutor class (live + paper modes)
+
+  Two modes:
+    LIVE:  POST /api/buy or /api/sell via BrokerAPI
+    PAPER: Simulate locally with 0.1% fee
+
+  Paper trading simulation:
+    BUY:  paper_cash -= qty × price × 1.001 (0.1% fee)
+    SELL: paper_cash += qty × price × 0.999 (0.1% fee)
+
+  Trade logging:
+    Every trade: {tick, action, qty, price, pnl_pct, mode, timestamp}
+    Running counters: total_trades, winning_trades, losing_trades
+
+  Performance report:
+    win_rate = winning / (winning + losing)
+    cumulative_pnl = sum of pnl_pct
+
+  Verification:
+    • Paper mode correctly deducts fees on both buy and sell.
+    • Cannot sell more shares than owned.
+    • Performance report matches manual calculation.
+
+  Knowledge required:
+    • Fee modeling
+    • Transaction logging
+    • Portfolio accounting
+
+
+================================================================================
+MILESTONE 7: PRODUCTION EVENT LOOP
+================================================================================
+
+  Goal:     Wire all layers into a single agent that runs for 3 hours.
+
+  Files to build:
+    main.py — Complete orchestrator
+
+  Event loop:
+    while True:
+        tick = broker.get_price()
+        portfolio = broker.get_portfolio()
+
+        # Warm-up check (need 30+ ticks for indicators)
+        if tick_count < WARMUP_TICKS:
+            tick_count += 1; time.sleep(10); continue
+
+        # Layer 2: Features
+        df = pd.DataFrame(list(history))
+        features = pipeline.generate(df)
+
+        # Layer 3: Model
+        prediction = model.predict(latest_features)
+
+        # Layer 4: Strategy
+        decision = strategy.run(features.iloc[-1], prediction)
+
+        # Layer 5: Risk
+        approved = risk.validate(decision, portfolio)
+
+        # Layer 6: Execute
+        if approved['action'] != 'HOLD':
+            executor.execute(approved)
+
+        time.sleep(10)
+
+  Edge case handling:
+    • API returns None → skip tick (use last known state)
+    • HTTP 429 rate limit → wait (handled by BrokerAPI)
+    • Feature pipeline returns NaN → skip tick
+    • Model not loaded → use FeaturePipeline-only heuristic
+
+  Verification:
+    • Run on historical data for 1080 ticks (3 hours × 6 ticks/min).
+    • Zero crashes. Graceful error handling.
+    • Session summary matches expected PnL.
+
+  Knowledge required:
+    • Event-driven architecture
+    • Error handling and resilience patterns
+    • System integration testing
+
+
+================================================================================
+MILESTONE 8: THE META-LAYER PIVOT (The Smart Decay Shield)
+================================================================================
+
+  Goal:     Implement the competition-winning insight.
+
+  Files to build:
+    agent_final.py — Complete production agent
+
+  The Insight (derived from quantitative research):
+    1. Cash decays at 0.02%/min → 3.54% loss over 3 hours if 100% cash.
+    2. Round-trip fee = 0.20%. Only 1% of tick returns exceed this.
+    3. Therefore: DEPLOY IMMEDIATELY → HOLD → CRASH-PROTECT.
+
+  Implementation:
+    Tick 1: BUY 59% of capital. Done.
+    Tick 2+: Check crash detector:
+      IF (5-tick return < -0.3%) AND (all 5 ticks negative) AND (at 20-tick low):
+        SELL everything → Wait 3 ticks → RE-BUY
+      ELSE:
+        HOLD. The best trade is no trade.
+
+  Satellite alpha (optional):
+    Remaining 10% routed through StrategyManager for micro-alpha signals.
+    >90% of signals filtered by fee gate.
+
+  Verification:
+    • Backtest on training data: compare to buy-and-hold.
+    • Cash decay savings = 59% × 3.54% = 2.09% saved vs 100% cash.
+    • Crash detector triggers on real crash events (false positive rate < 5%).
+
+  Knowledge required:
+    • Transaction cost analysis
+    • Cash decay modeling
+    • Threshold optimization for crash detection
+    • Meta-analysis of strategy constraints
+
+
+================================================================================
+MILESTONE 9: BACKTESTING SUITE
+================================================================================
+
+  Goal:     Comprehensive testing across multiple datasets and timeframes.
+
+  Files to build:
+    backtest_asset_alpha.py   — Test on competition training data
+    backtest_btc_longterm.py  — Test on multi-year BTC data
+    backtest_3h_aggressive.py — Simulate exact competition conditions
+
+  Backtesting checklist:
+    □ Walk-forward splits (no lookahead)
+    □ Realistic fees (0.1% per trade)
+    □ Slippage modeling (if applicable)
+    □ Multiple timeframes tested
+    □ Monte Carlo sensitivity analysis (100+ runs)
+    □ Performance metrics: Sharpe, Max DD, Calmar, Win Rate
+    □ Strategy-level attribution (which strategy contributed what)
+
+  Knowledge required:
+    • Backtesting methodology
+    • Statistical significance testing
+    • Monte Carlo simulation
+
+
+================================================================================
+MILESTONE 10: QUANTITATIVE RESEARCH
+================================================================================
+
+  Goal:     Develop the ability to produce original research reports.
+
+  Files to build:
+    research_patterns.py — Statistical pattern discovery script
+    research_report.txt  — Written analysis and conclusions
+
+  Research methodology:
+    1. HYPOTHESIS: "Prices are mean-reverting at tick level"
+    2. DATA: Load 44,567 training bars + 1,946 live ticks
+    3. ANALYSIS: Compute autocorrelation, volatility clustering,
+       FFT, volume impact, feature-return correlations
+    4. VALIDATION: Test on live data (out-of-sample)
+    5. CONCLUSION: Statistically significant evidence for/against
+
+  This is what separates a coder who follows instructions from a
+  quantitative researcher who discovers original insights.
+
+================================================================================

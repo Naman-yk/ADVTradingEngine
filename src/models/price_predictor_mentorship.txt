@@ -1,0 +1,48 @@
+================================================================================
+PRICE PREDICTOR — Advanced ML Pipeline Design Decisions
+================================================================================
+
+This document outlines the architectural and engineering decisions behind the 
+ReturnPredictor module — the "Brain" of our algorithmic trading system.
+
+1. ARCHITECTURE OVERVIEW
+   ─────────────────────────────────────────────────────────────────────────────
+   System Flow: DataLoader → FeaturePipeline → ReturnPredictor → Signal (BUY/SELL)
+   
+   The ReturnPredictor acts as the decision-making engine. It ingests z-scored 
+   features from the FeaturePipeline and outputs directional probabilities 
+   for the next period's price action.
+
+2. CORE DESIGN DECISION: CLASSIFICATION OVER REGRESSION
+   ─────────────────────────────────────────────────────────────────────────────
+   - Theory: While regression (predicting exact prices/returns) seems intuitive, 
+     it is notoriously difficult due to extreme noise in financial data.
+   - Benefit: Directional classification (UP vs. DOWN) is more robust and 
+     aligns perfectly with execution logic. In trading, the most important 
+     question is "Which way is it going?" not "What is the exact decimal return?"
+
+3. MODEL CHOICE: XGBOOST (GRADIENT BOOSTED DECISION TREES)
+   ─────────────────────────────────────────────────────────────────────────────
+   - Why not Deep Learning?: For tabular, time-series data like ours, XGBoost 
+     consistently outperforms Neural Networks.
+   - Key Strengths: 
+       * Captures non-linear feature interactions.
+       * Built-in L1/L2 regularization to combat the high signal-to-noise ratio.
+       * Provides clear 'Feature Importance' rankings (Interpretability).
+
+4. VALIDATION STRATEGY: WALK-FORWARD SPLIT
+   ─────────────────────────────────────────────────────────────────────────────
+   - Rule: NEVER use standard random cross-validation/shuffling for time-series.
+   - Mechanism: We train on PAST data and test on FUTURE data.
+   - Purpose: This prevents "Lookahead Bias"—the cardinal sin of quant finance, 
+     where a model accidentally learns from future data it shouldn't have seen yet.
+
+5. EVALUATION METRIC: SHARPE RATIO vs. ACCURACY
+   ─────────────────────────────────────────────────────────────────────────────
+   - The Trap: 90% accuracy often means the model has overfit or memorized data.
+   - The Reality: A 52-55% accurate model with a positive Sharpe Ratio is a 
+     goldmine. 
+   - Calculation: Sharpe Ratio measures our excess return per unit of risk 
+     (volatility). This is the primary metric used by Hedge Funds to decide 
+     if a strategy is worth deploying.
+================================================================================

@@ -1,0 +1,98 @@
+================================================================================
+STRATEGY 1: TREND FOLLOWING (MOMENTUM) — Complete Guide
+================================================================================
+
+1. Financial Theory
+   ─────────────────────────────────────────────────────────────────────────────
+   "The trend is your friend until the end when it bends."
+   
+   Trend following is based on the 'Autocorrelation of Returns'. It assumes
+   that assets that have moved in one direction will CONTINUE to move in that
+   direction for some time before reversing.
+   
+2. Why It Exists (Behavioral & Structural Edge)
+   ─────────────────────────────────────────────────────────────────────────────
+   - Herding & FOMO: Investors pile into winning trades, reinforcing the move.
+   - Anchoring: Humans are slow to update their "fair value" estimate,
+     causing prices to trend slowly rather than jump instantly.
+   - Structural: Central bank rate cycles, macro capital flows, and
+     institutional portfolio rebalancing create persistent trends.
+
+3. When it Works vs. Fails
+   ─────────────────────────────────────────────────────────────────────────────
+   ✓ WORKS: Macro shocks, inflation/deflation cycles, clear bull/bear markets
+     (2008 crash, 2020 COVID recovery, 2022 rate hiking cycle).
+   ✗ FAILS: Sideways or ranging markets. Trend followers suffer "death by
+     a thousand cuts" — buying breakouts that immediately reverse (whipsaw).
+
+4. Hedge Fund Usage
+   ─────────────────────────────────────────────────────────────────────────────
+   CTAs (Winton Capital, AHL, Dunn Capital) manage billions using systematic
+   trend following across 100+ global futures markets. Diversification across
+   uncorrelated markets is the key to surviving choppy periods.
+
+
+================================================================================
+5. REGIME RULE — When the Strategy Engine Activates This Strategy
+================================================================================
+
+   ┌──────────────────────────────────────────────────────────────────────┐
+   │  IF market volatility is HIGH  →  TREND FOLLOWING is ACTIVATED      │
+   └──────────────────────────────────────────────────────────────────────┘
+
+   High vol = big directional moves with real momentum behind them.
+   DANGER of ignoring: Running trend following in low vol = whipsaw death.
+
+
+================================================================================
+6. HOW RISK MANAGEMENT PREVENTS BLOWUPS
+================================================================================
+
+   a) STOP-LOSS (3%):
+      Limits the maximum loss on any single trade. Without a stop, a
+      sudden gap or reversal can destroy weeks of gains.
+
+   b) PROFIT TARGET (6%):
+      2:1 risk/reward ratio. You only need to be right 35% of the time to
+      be profitable: 0.35 × 6% = 2.1% vs. 0.65 × 3% = 1.95%.
+
+   c) TIME EXIT (20 bars):
+      Trends that take too long to play out are exhausted. If the trade
+      hasn't worked by 20 bars, the thesis is likely wrong.
+
+   d) COOLDOWN (3 bars):
+      After exiting, wait 3 bars before re-entering. This prevents revenge
+      trading and avoids entering choppy post-exit noise.
+
+   e) MAX EXPOSURE (25% of capital):
+      Never risk more than 25% on a single trend trade.
+
+   f) VOLATILITY SIZING:
+      High vol → smaller position. Low vol → larger position.
+      Dollar risk stays constant regardless of market conditions.
+
+
+================================================================================
+7. PROFESSIONAL IMPROVEMENTS (USED BY QUANT FUNDS)
+================================================================================
+
+   a) MULTI-TIMEFRAME CONFIRMATION:
+      Use weekly trend to set direction, daily for timing. Enter only when
+      both timeframes agree. Reduces whipsaw by 30-40%.
+
+   b) ADX FILTER:
+      Average Directional Index measures trend STRENGTH. Only enter when
+      ADX > 25 (confirms a real trend, not just noise).
+
+   c) BREAKOUT VOLUME CONFIRMATION:
+      Require volume > 1.5× average on breakout days. Real breakouts have
+      volume; false ones don't.
+
+   d) TRAILING STOP-LOSS:
+      Instead of a fixed exit, trail the stop behind the trend using ATR.
+      This lets winners run while still protecting profits.
+
+   e) PORTFOLIO OF INSTRUMENTS:
+      Trade 50-100+ uncorrelated markets simultaneously. If stocks chop,
+      you catch trends in bonds, commodities, or FX.
+================================================================================

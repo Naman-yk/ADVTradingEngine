@@ -1,0 +1,54 @@
+================================================================================
+            QUANTITATIVE TRADING BOT — COMPLETE CURRICULUM & READING ORDER
+================================================================================
+
+Welcome, Mentee. To master this system, you must follow the sequence. 
+Do not skip the theory files — they explain the "Why" behind the "How".
+
+--------------------------------------------------------------------------------
+PHASE 1: MARKET DATA LAYER (The Foundation)
+--------------------------------------------------------------------------------
+1.1 [THEORY]      src/market_data/market_microstructure.txt
+1.2 [MENTORSHIP]  src/market_data/data_loader_mentorship.txt
+1.3 [MENTORSHIP]  src/market_data/market_stream_mentorship.txt
+1.4 [CODE]        src/market_data/data_loader.py
+1.5 [CODE]        src/market_data/market_stream.py
+1.6 [VERIFY]      test_market_data.py
+
+--------------------------------------------------------------------------------
+PHASE 2: FEATURE ENGINEERING (The Alpha Generator)
+--------------------------------------------------------------------------------
+2.1 [THEORY]      src/features/feature_engineering_theory.txt
+2.2 [MENTORSHIP]  src/features/feature_mentorship.txt
+2.3 [CODE]        src/features/indicators.py
+2.4 [CODE]        src/features/feature_pipeline.py
+2.5 [VERIFY]      test_features.py
+
+--------------------------------------------------------------------------------
+PHASE 3: PREDICTION MODELS (The Brain)
+--------------------------------------------------------------------------------
+3.1 [THEORY]      src/models/model_mentorship.txt
+3.2 [MENTORSHIP]  src/models/price_predictor_mentorship.txt
+3.3 [CODE]        src/models/price_predictor.py
+3.4 [VERIFY]      test_model.py
+
+--------------------------------------------------------------------------------
+PHASE 4: STRATEGY ENGINE (The Decision Maker)
+--------------------------------------------------------------------------------
+4.1 [THEORY]      src/strategy/strategy_engine_mentorship.txt
+4.2 [MENTORSHIP]  src/strategy/trend_following_mentorship.txt
+4.3 [MENTORSHIP]  src/strategy/mean_reversion_mentorship.txt
+4.4 [MENTORSHIP]  src/strategy/funding_arbitrage_mentorship.txt
+4.5 [CODE]        src/strategy/trend_following.py
+4.6 [CODE]        src/strategy/mean_reversion.py
+4.7 [CODE]        src/strategy/funding_arbitrage.py
+4.8 [CODE]        src/strategy/strategy_engine.py
+4.9 [VERIFY]      test_strategy.py
+
+--------------------------------------------------------------------------------
+KNOWLEDGE CHECK
+--------------------------------------------------------------------------------
+Once you have finished reading all the above, go back to 4.1 
+(src/strategy/strategy_engine_mentorship.txt) and answer the 
+5 conceptual questions provided at the bottom!
+================================================================================

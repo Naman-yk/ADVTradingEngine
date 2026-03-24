@@ -1,0 +1,247 @@
+================================================================================
+       SECTION 2 — KNOWLEDGE TREE (ROOT → SKY)
+================================================================================
+
+This is a hierarchical dependency graph. Each layer REQUIRES mastery of
+all layers below it. You cannot skip levels.
+
+
+================================================================================
+LEVEL 0: FOUNDATION — Programming & Computer Science
+================================================================================
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  0.1  Python Fundamentals                                              │
+  │       Variables, loops, functions, classes, error handling              │
+  │       WHY: The entire system is Python. Every file requires this.      │
+  │                                                                        │
+  │  0.2  Data Structures & Algorithms                                     │
+  │       Lists, dicts, deques, sorting, searching, Big-O notation         │
+  │       WHY: LiveFeed uses deque(maxlen=150). StrategyManager cascades   │
+  │       through 7 strategies with priority ordering.                     │
+  │                                                                        │
+  │  0.3  Object-Oriented Programming                                      │
+  │       Classes, inheritance, composition, interfaces, design patterns   │
+  │       WHY: Every layer is a class. Adapter Pattern (BrokerAPI),        │
+  │       Strategy Pattern (7 interchangeable strategies), Pipeline.       │
+  │                                                                        │
+  │  0.4  Python Scientific Stack                                          │
+  │       NumPy (vectorized math), Pandas (DataFrames), Matplotlib         │
+  │       WHY: FeaturePipeline uses Pandas rolling(). XGBoost uses NumPy.  │
+  │       All backtesting computes on DataFrames.                          │
+  │                                                                        │
+  │  0.5  Version Control (Git)                                            │
+  │       Branching, committing, reverting. Essential for iterative dev.    │
+  │                                                                        │
+  │  0.6  HTTP & REST APIs                                                 │
+  │       GET/POST requests, JSON, headers, status codes, retries          │
+  │       WHY: BrokerAPI communicates with competition server via HTTP.     │
+  │                                                                        │
+  │  0.7  Command Line & Environment Variables                             │
+  │       Shell, env vars, virtual environments, pip, requirements.txt     │
+  │       WHY: Agent runs via: API_URL=... TEAM_API_KEY=... python main.py │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+LEVEL 1: MATHEMATICS — The Language of Quant Finance
+================================================================================
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  1.1  Probability Theory                                               │
+  │       Random variables, distributions (Normal, Log-Normal),            │
+  │       expected value, variance, conditional probability, Bayes         │
+  │       WHY: XGBoost outputs P(UP) = 0.62. Risk of Ruin calculations.   │
+  │                                                                        │
+  │  1.2  Statistics                                                       │
+  │       Mean, std dev, correlation, hypothesis testing, p-values,        │
+  │       confidence intervals, t-tests, Monte Carlo simulation            │
+  │       WHY: Research report uses autocorrelation, significance tests.   │
+  │       Z-score normalization. Sharpe Ratio computation.                 │
+  │                                                                        │
+  │  1.3  Linear Algebra                                                   │
+  │       Vectors, matrices, dot products, eigenvalues                     │
+  │       WHY: Feature matrices fed to XGBoost. PCA for dimensionality.    │
+  │       Covariance matrices for portfolio optimization.                  │
+  │                                                                        │
+  │  1.4  Calculus & Optimization                                          │
+  │       Derivatives, gradients, gradient descent, convex optimization    │
+  │       WHY: XGBoost minimizes a loss function via gradient boosting.    │
+  │       Kelly Criterion is an optimization problem.                      │
+  │                                                                        │
+  │  1.5  Time Series Analysis                                             │
+  │       Stationarity, autocorrelation (ACF/PACF), ARIMA, differencing,   │
+  │       seasonality, random walks, ADF test                              │
+  │       WHY: Raw prices are non-stationary. Must convert to log returns. │
+  │       Autocorrelation analysis drives the Double Lag Alpha strategy.   │
+  │                                                                        │
+  │  1.6  Signal Processing                                                │
+  │       Fourier Transform (FFT), filtering (low-pass, high-pass),        │
+  │       noise reduction, spectral analysis                               │
+  │       WHY: research_patterns.py uses FFT for cycle detection.          │
+  │       Moving averages ARE low-pass filters mathematically.             │
+  │                                                                        │
+  │  1.7  Information Theory (Advanced)                                    │
+  │       Entropy, mutual information, KL divergence                       │
+  │       WHY: Feature selection, measuring signal quality, model eval.    │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+LEVEL 2: QUANTITATIVE FINANCE — Markets & Instruments
+================================================================================
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  2.1  Market Microstructure                                            │
+  │       Order books, bid/ask spread, liquidity, slippage, market orders  │
+  │       vs limit orders, order flow, dark pools                          │
+  │       WHY: Understanding WHY prices move. Slippage modeling.           │
+  │       Wick ratios in features are microstructure signals.              │
+  │                                                                        │
+  │  2.2  Technical Analysis & Indicators                                  │
+  │       Moving Averages (SMA/EMA), RSI, ATR, Bollinger Bands, MACD,     │
+  │       Volume analysis, candlestick patterns                            │
+  │       WHY: FeaturePipeline computes 12 indicators. These are the       │
+  │       raw building blocks of alpha factors.                            │
+  │                                                                        │
+  │  2.3  Asset Pricing & Returns                                          │
+  │       Simple returns vs log returns, risk-free rate, CAPM, beta,       │
+  │       alpha, Sharpe Ratio, Sortino Ratio, Calmar Ratio                 │
+  │       WHY: Log returns used everywhere. Sharpe evaluates strategies.   │
+  │                                                                        │
+  │  2.4  Trading Strategies                                               │
+  │       Trend following, mean reversion, pairs trading, stat arb,        │
+  │       momentum, carry, value, market making                            │
+  │       WHY: 7 sub-strategies implemented. Must understand each.         │
+  │                                                                        │
+  │  2.5  Risk Models & Portfolio Theory                                   │
+  │       VaR, CVaR, drawdown, Kelly Criterion, risk parity,              │
+  │       correlation, diversification, hedging                            │
+  │       WHY: RiskManager implements Kelly, drawdown kill switch, VaR.    │
+  │                                                                        │
+  │  2.6  Transaction Cost Analysis (TCA)                                  │
+  │       Fee impact modeling, breakeven analysis, optimal trade frequency  │
+  │       WHY: The entire Smart Decay Shield exists because of TCA.        │
+  │       0.20% round-trip fee > 99% of tick returns.                      │
+  │                                                                        │
+  │  2.7  Crypto-Specific: Funding Rates & Perpetual Futures               │
+  │       Perp contracts, funding mechanism, basis trading, delta-neutral  │
+  │       WHY: FundingArbitrageStrategy collects risk-free yield.          │
+  │                                                                        │
+  │  2.8  Behavioral Finance                                               │
+  │       Herding, anchoring, FOMO, overreaction, loss aversion            │
+  │       WHY: Explains WHY trend following and mean reversion work.       │
+  │       Markets are not perfectly efficient — behavioral biases create   │
+  │       exploitable patterns.                                            │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+LEVEL 3: MACHINE LEARNING — Alpha Generation
+================================================================================
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  3.1  Feature Engineering                                              │
+  │       Domain feature creation, normalization (Z-score, MinMax),        │
+  │       rolling windows, lag features, interaction features              │
+  │       WHY: FeaturePipeline creates 12 features + 12 Z-scored.         │
+  │       Raw OHLCV → model-ready matrix. This is where alpha lives.      │
+  │                                                                        │
+  │  3.2  Supervised Learning Fundamentals                                 │
+  │       Classification vs regression, train/test split, cross-validation │
+  │       overfitting, underfitting, bias-variance tradeoff                │
+  │       WHY: XGBoost is a supervised classifier (UP/DOWN).               │
+  │                                                                        │
+  │  3.3  Decision Trees & Ensemble Methods                                │
+  │       Decision trees, Random Forest, Bagging, Boosting,               │
+  │       XGBoost, LightGBM, CatBoost                                     │
+  │       WHY: XGBoost is THE workhorse of quant finance on tabular data.  │
+  │       Feature importance extraction guides strategy refinement.        │
+  │                                                                        │
+  │  3.4  Model Evaluation for Finance                                     │
+  │       Accuracy, precision, recall, F1, confusion matrix,              │
+  │       Sharpe Ratio of predictions, walk-forward validation,           │
+  │       deflated Sharpe, p-hacking awareness                            │
+  │       WHY: 80% accuracy with negative Sharpe = USELESS (overfit).     │
+  │       53% accuracy with Sharpe > 2.0 = EXCELLENT.                     │
+  │                                                                        │
+  │  3.5  Hyperparameter Tuning                                            │
+  │       Grid search, random search, Bayesian optimization,              │
+  │       regularization (L1, L2), early stopping                         │
+  │       WHY: XGBoost has 8+ hyperparameters. Bad tuning = overfit.      │
+  │                                                                        │
+  │  3.6  Time Series ML (Advanced)                                        │
+  │       ARIMA, GARCH, Prophet, LSTM, Transformers, attention mechanisms  │
+  │       WHY: Understanding alternatives to XGBoost. LSTM for HFT data.  │
+  │                                                                        │
+  │  3.7  Reinforcement Learning (Optional / Advanced)                     │
+  │       Q-Learning, Policy Gradient, PPO for portfolio optimization     │
+  │       WHY: Can replace fixed strategy rules with learned policies.     │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+LEVEL 4: SYSTEM DESIGN — Production Architecture
+================================================================================
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  4.1  Event-Driven Architecture                                        │
+  │       Event loops, callbacks, state machines, tick processing          │
+  │       WHY: main.py is a tick-driven event loop. Each tick triggers     │
+  │       the full Layer 1-6 cascade.                                      │
+  │                                                                        │
+  │  4.2  Real-Time Data Pipelines                                         │
+  │       Streaming data, buffering, backpressure, window management      │
+  │       WHY: LiveFeed maintains a 150-tick sliding window.              │
+  │       Features require warm-up periods before producing valid output.  │
+  │                                                                        │
+  │  4.3  Backtesting Frameworks                                           │
+  │       Historical simulation, paper trading, walk-forward testing,     │
+  │       avoiding lookahead bias in simulation                            │
+  │       WHY: OrderExecutor has paper_mode. 6+ backtest scripts exist.   │
+  │                                                                        │
+  │  4.4  API Design & Integration                                         │
+  │       REST clients, error handling, retry logic, rate limiting,       │
+  │       exponential backoff, idempotency                                 │
+  │       WHY: BrokerAPI implements all of these for competition server.   │
+  │                                                                        │
+  │  4.5  Software Design Patterns                                         │
+  │       Adapter (BrokerAPI), Strategy (7 strategies), Pipeline (features)│
+  │       Observer (tick events), Factory, Singleton                       │
+  │       WHY: Clean architecture enables testing, swapping, extending.    │
+  │                                                                        │
+  │  4.6  Monitoring & Observability                                       │
+  │       Logging, metrics, alerting, session summaries                   │
+  │       WHY: monitor.py and session summaries track live performance.    │
+  │                                                                        │
+  │  4.7  Low-Latency Systems (Advanced / HFT)                            │
+  │       C/C++ for critical paths, kernel bypass, FPGA, co-location,     │
+  │       lock-free data structures, memory-mapped I/O                    │
+  │       WHY: Real HFT requires microsecond execution. Python is too     │
+  │       slow for production HFT but perfect for strategy research.      │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+LEVEL 5: THE SKY — Integration & Mastery
+================================================================================
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  5.1  Full System Integration                                          │
+  │       Connecting all 6 layers. End-to-end testing. Production deploy.  │
+  │                                                                        │
+  │  5.2  Research Methodology                                             │
+  │       Hypothesis formulation, statistical testing, avoiding p-hacking, │
+  │       Monte Carlo validation, writing quantitative research reports.   │
+  │                                                                        │
+  │  5.3  Meta-Strategy & Constraint Optimization                          │
+  │       Analyzing competition rules. Fee/decay breakeven analysis.       │
+  │       The "Smart Decay Shield" insight that active trading is          │
+  │       structurally unprofitable under specific constraints.            │
+  │                                                                        │
+  │  5.4  Continuous Improvement                                           │
+  │       Model retraining, strategy rotation, regime adaptation,         │
+  │       alpha decay monitoring, new data source integration.            │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+================================================================================

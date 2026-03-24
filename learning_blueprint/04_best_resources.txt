@@ -1,0 +1,207 @@
+================================================================================
+       SECTION 4 — BEST RESOURCES
+================================================================================
+
+Organized by topic. Resources are ranked by quality and relevance.
+★ = Essential. ☆ = Excellent supplement.
+
+
+================================================================================
+PROGRAMMING FOUNDATIONS
+================================================================================
+
+  BOOKS:
+  ★ "Automate the Boring Stuff with Python" — Al Sweigart (Free)
+  ★ "Python for Data Analysis" — Wes McKinney (Pandas creator)
+  ☆ "Fluent Python" — Luciano Ramalho (Advanced Python patterns)
+
+  COURSES:
+  ★ MIT 6.0001: Introduction to CS and Programming Using Python (MIT OCW)
+  ★ Python for Everybody — Dr. Chuck (Coursera, Free)
+
+  DOCUMENTATION:
+  ★ https://docs.python.org/3/
+  ★ https://pandas.pydata.org/docs/
+  ★ https://numpy.org/doc/
+
+
+================================================================================
+MATHEMATICS & STATISTICS
+================================================================================
+
+  BOOKS:
+  ★ "Think Stats" — Allen Downey (Free, Python-based statistics)
+  ★ "Introduction to Probability" — Blitzstein & Hwang (Harvard)
+  ★ "Linear Algebra Done Right" — Sheldon Axler
+  ☆ "Mathematics for Machine Learning" — Deisenroth (Free PDF)
+
+  COURSES:
+  ★ MIT 18.05: Introduction to Probability and Statistics (MIT OCW)
+  ★ MIT 18.06: Linear Algebra — Gilbert Strang (MIT OCW / YouTube)
+  ★ Khan Academy: Statistics and Probability (Free)
+  ★ 3Blue1Brown: Essence of Linear Algebra (YouTube, visual intuition)
+
+  RESEARCH PAPERS:
+  ☆ "The Bayesian Approach to Forecasting" — Harrison & Stevens
+
+
+================================================================================
+TIME SERIES & SIGNAL PROCESSING
+================================================================================
+
+  BOOKS:
+  ★ "Time Series Analysis" — James Hamilton (The classic textbook)
+  ★ "Introduction to Time Series and Forecasting" — Brockwell & Davis
+  ☆ "Analysis of Financial Time Series" — Ruey Tsay
+
+  COURSES:
+  ★ MIT 18.S096: Topics in Math with Applications in Finance (MIT OCW)
+    - Lectures 4-8 cover time series, ARIMA, GARCH
+  ★ Penn State STAT 510: Applied Time Series Analysis (Free online)
+
+  YOUTUBE:
+  ★ ritvikmath: Time Series Analysis playlist (clear, applied)
+  ☆ StatQuest: Time Series Decomposition
+
+
+================================================================================
+QUANTITATIVE FINANCE — THEORY & STRATEGY
+================================================================================
+
+  BOOKS (TOP TIER — READ ALL):
+  ★ "Advances in Financial Machine Learning" — Marcos Lopez de Prado
+    - THE quant bible. Triple barrier labeling, meta-labeling, purged CV.
+  ★ "Algorithmic Trading" — Ernest Chan
+    - Mean reversion & momentum implementations in Python.
+  ★ "Quantitative Trading" — Ernest Chan
+    - Practical guide to building trading systems from scratch.
+  ★ "Trading and Exchanges" — Larry Harris
+    - Definitive text on market microstructure.
+  ★ "Expected Returns" — Antti Ilmanen
+    - Alpha factor theory used by institutional investors.
+
+  ☆ "Active Portfolio Management" — Grinold & Kahn (Institutional risk)
+  ☆ "The Man Who Solved the Market" — Gregory Zuckerman (Jim Simons bio)
+  ☆ "Market Wizards" — Jack Schwager (Interviews with legendary traders)
+
+  COURSES:
+  ★ MIT 18.S096: Topics in Math with Applications in Finance (MIT OCW)
+  ★ Stanford MS&E 448: Big Financial Data (Stanford Online)
+  ★ NYU Stern: Machine Learning in Finance — Gordon Ritter (YouTube)
+  ☆ Coursera: "Machine Learning for Trading" — Georgia Tech
+
+  RESEARCH PAPERS:
+  ★ "Does Trend Following Work on Stocks?" — Wilcox & Crittenden
+  ★ "Pairs Trading: Performance of a Relative-Value Arbitrage" — Gatev
+  ★ "Time Series Momentum" — Moskowitz, Ooi, Pedersen (AQR)
+  ★ "Optimal Execution of Portfolio Transactions" — Almgren & Chriss
+  ☆ "The Deflated Sharpe Ratio" — Bailey & Lopez de Prado
+
+
+================================================================================
+MACHINE LEARNING
+================================================================================
+
+  BOOKS:
+  ★ "Hands-On Machine Learning" — Aurélien Géron (Best practical ML book)
+  ★ "Introduction to Statistical Learning" — James, Witten et al. (Free PDF)
+  ☆ "Pattern Recognition and Machine Learning" — Bishop (Advanced theory)
+  ☆ "Deep Learning" — Goodfellow, Bengio, Courville (Free online)
+
+  COURSES:
+  ★ Stanford CS229: Machine Learning — Andrew Ng (YouTube / Coursera)
+    - Focus on: Supervised learning, SVMs, Tree ensembles
+  ★ Stanford CS231n: Deep Learning for Computer Vision (for DL fundamentals)
+  ★ fast.ai: Practical Deep Learning (LSTM, Transformers)
+
+  DOCUMENTATION & REPOS:
+  ★ https://xgboost.readthedocs.io/ (XGBoost official docs)
+  ★ https://scikit-learn.org/stable/ (sklearn for preprocessing, metrics)
+  ☆ https://optuna.org/ (Hyperparameter optimization)
+
+  YOUTUBE:
+  ★ StatQuest: XGBoost series (best visual explanation of boosting)
+  ★ 3Blue1Brown: Neural Networks series
+  ☆ Sentdex: Machine Learning with Python
+
+
+================================================================================
+RISK MANAGEMENT
+================================================================================
+
+  BOOKS:
+  ★ "The Kelly Capital Growth Investment Criterion" — MacLean et al.
+  ★ "Risk Management and Financial Institutions" — John Hull
+  ☆ "Fooled by Randomness" — Nassim Taleb (Black Swans, tail risk)
+  ☆ "The Black Swan" — Nassim Taleb (Fat tails in finance)
+
+  RESEARCH PAPERS:
+  ★ "A New Interpretation of Information Rate" — J.L. Kelly (1956)
+  ★ "Optimal f and the Kelly Criterion" — Ralph Vince
+
+
+================================================================================
+SYSTEM DESIGN & HFT
+================================================================================
+
+  BOOKS:
+  ★ "Designing Data-Intensive Applications" — Martin Kleppmann
+  ★ "Trading and Exchanges" — Larry Harris (Market microstructure)
+  ☆ "All About High-Frequency Trading" — Michael Durbin
+  ☆ "Flash Boys" — Michael Lewis (HFT narrative + ethics)
+
+  FOR C++ / LOW-LATENCY:
+  ★ "A Tour of C++" — Bjarne Stroustrup (Modern C++ essentials)
+  ★ "Effective Modern C++" — Scott Meyers
+  ☆ "C++ High Performance" — Andrist & Sehr
+
+  COURSES:
+  ★ MIT 6.172: Performance Engineering (C/C++ optimization, MIT OCW)
+
+
+================================================================================
+OPEN-SOURCE QUANT FRAMEWORKS & GITHUB REPOS
+================================================================================
+
+  STRATEGY & BACKTESTING:
+  ★ freqtrade (github.com/freqtrade/freqtrade) — Crypto trading bot framework
+  ★ vectorbt (github.com/polanikov/vectorbt) — Vectorized backtesting
+  ★ Backtrader (github.com/mementum/backtrader) — Event-driven backtesting
+  ☆ Zipline (github.com/quantopian/zipline) — Quantopian's framework
+
+  DATA & FEATURES:
+  ★ yfinance (github.com/ranaroussi/yfinance) — Yahoo Finance data
+  ★ pandas-ta (github.com/twopirllc/pandas-ta) — 130+ technical indicators
+  ☆ ta-lib (github.com/mrjbq7/ta-lib) — C-speed technical indicators
+
+  ML FOR FINANCE:
+  ★ mlfinlab (github.com/hudson-and-thames/mlfinlab) — De Prado implementations
+  ☆ qlib (github.com/microsoft/qlib) — Microsoft's quant research framework
+
+  EXECUTION & HFT:
+  ☆ CCXT (github.com/ccxt/ccxt) — 100+ crypto exchange APIs unified
+
+
+================================================================================
+BLOGS & NEWSLETTERS
+================================================================================
+
+  ★ QuantStart.com — Systematic trading tutorials
+  ★ Quantocracy.com — Aggregator of quant blog posts
+  ★ Ernest Chan's Blog (epchan.blogspot.com)
+  ☆ AQR Research (aqr.com/insights) — Factor investing research
+  ☆ Two Sigma Research (twosigma.com/articles)
+
+
+================================================================================
+YOUTUBE CHANNELS (For Visual Learners)
+================================================================================
+
+  ★ ritvikmath — Statistics & time series (clear, applied)
+  ★ StatQuest — ML algorithms explained visually
+  ★ 3Blue1Brown — Math intuition (linear algebra, calculus, neural nets)
+  ★ Sentdex — Python for finance and ML
+  ☆ QuantPy — Quant finance in Python
+  ☆ Part Time Larry — Trading bot development
+
+================================================================================

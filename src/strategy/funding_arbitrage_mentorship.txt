@@ -1,0 +1,102 @@
+================================================================================
+STRATEGY 3: FUNDING RATE ARBITRAGE (CRYPTO MARKET NEUTRAL) — Complete Guide
+================================================================================
+
+1. Financial Theory
+   ─────────────────────────────────────────────────────────────────────────────
+   In crypto, perpetual futures never expire. Exchanges invented the
+   "Funding Rate" mechanism to anchor the perp price to spot:
+     - Perp > Spot: Longs pay Shorts (Positive Funding)
+     - Perp < Spot: Shorts pay Longs (Negative Funding)
+   
+2. Why It Exists (Structural Edge)
+   ─────────────────────────────────────────────────────────────────────────────
+   During bull markets, everyone wants leverage. The perp price skyrockets
+   above spot. Funding goes extremely positive. By buying spot and shorting
+   perp (delta neutral), you collect funding every 8 hours with zero price
+   risk. This is pure "Yield Farming."
+   
+3. When it Works vs. Fails
+   ─────────────────────────────────────────────────────────────────────────────
+   ✓ WORKS: Always, as long as funding rates are high. You are immune to
+     price direction because your long and short cancel out.
+   ✗ FAILS: Exchange bankruptcy (counterparty risk), liquidation risk
+     (perp price spikes before reverting), execution slippage.
+
+4. Hedge Fund Usage
+   ─────────────────────────────────────────────────────────────────────────────
+   Alameda Research, Wintermute, and every crypto quant desk runs this.
+   It is the crypto equivalent of "Cash and Carry Arbitrage" in traditional
+   commodities. Yields 15-40% APY risk-free in a bull market.
+
+
+================================================================================
+5. REGIME RULE — When the Strategy Engine Activates This Strategy
+================================================================================
+
+   ┌──────────────────────────────────────────────────────────────────────┐
+   │  IF funding rate is HIGH  →  FUNDING ARBITRAGE is ACTIVATED         │
+   │  (Always checked FIRST — this is market-neutral yield)              │
+   └──────────────────────────────────────────────────────────────────────┘
+
+   The StrategyManager evaluates arb BEFORE directional strategies because
+   it is risk-free yield that works in ALL market regimes.
+
+
+================================================================================
+6. HOW RISK MANAGEMENT PREVENTS BLOWUPS
+================================================================================
+
+   a) YIELD COMPRESSION EXIT (APY < 5%):
+      When funding compresses below 5% APY, it's not worth locking up
+      capital. Close the position and redeploy elsewhere.
+
+   b) FUNDING FLIP DETECTION:
+      If funding rate REVERSES direction (from positive to negative),
+      you are now PAYING instead of collecting. Exit immediately.
+
+   c) TIME EXIT (90 bars):
+      Long-running positions accumulate exchange counterparty risk.
+      Close and re-enter to reset exposure.
+
+   d) MAX ALLOCATION (40% of capital):
+      Never lock up more than 40% of capital in arb. You need liquidity
+      for directional opportunities and margin requirements.
+
+   e) APY-SCALED SIZING:
+      Higher APY → larger allocation. The position size scales with the
+      attractiveness of the opportunity.
+
+   f) CUMULATIVE YIELD TRACKING:
+      Track total yield accrued. This is the P&L for the strategy.
+
+
+================================================================================
+7. PROFESSIONAL IMPROVEMENTS (USED BY QUANT FUNDS)
+================================================================================
+
+   a) MULTI-EXCHANGE ARBITRAGE:
+      Run the same strategy across Binance, OKX, Bybit, and dYdX
+      simultaneously. Each exchange has different funding rates.
+      Capital flows to whichever exchange has the highest rate.
+
+   b) DYNAMIC APY THRESHOLDS:
+      Instead of fixed 20% entry, use a rolling percentile of historical
+      funding rates. Enter above the 80th percentile of recent rates.
+
+   c) CROSS-MARGIN HEDGING:
+      Instead of isolated margin per position, use portfolio-level margin
+      to reduce the capital required per arb trade.
+
+   d) INSURANCE FUND MONITORING:
+      Watch the exchange's insurance fund size. If it's shrinking, that
+      signals potential socialized losses or exchange instability.
+
+   e) REAL-TIME SLIPPAGE MODELING:
+      Model the execution cost (slippage + fees) for entering and exiting.
+      Only enter if the net yield (APY minus costs) exceeds the threshold.
+
+   f) FUNDING RATE PREDICTION:
+      Use ML to predict FUTURE funding rates based on open interest,
+      long/short ratio, and market sentiment. Enter BEFORE rates spike.
+================================================================================

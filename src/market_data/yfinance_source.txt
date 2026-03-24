@@ -1,0 +1,40 @@
+Mentorship: 1.2 - The YFinance Implementation
+
+1. Financial Theory: Data Normalization
+========================================
+When you get data from "the wild" (APIs), it is almost always messy. Yahoo Finance returns 'Datetime' for intraday and 'Date' for daily data.
+
+In a professional system, we never let "Raw Data" touch our Feature Engineering layer. We MUST normalize it first.
+Normalization means:
+- Standardizing column names (Lower case, no spaces).
+- Standardizing Timezones (UTC is the gold standard in Quant Finance).
+- Correcting for "Adjusted Prices" (Splits and Dividends).
+
+2. System Design Rationale: The "Concrete Class"
+===============================================
+Our `YFinanceSource` implements the methods from `MarketDataSource`. Note how it handles the renaming of columns. This is defensive programming. If Yahoo Finance changes its API to return 'Vol' instead of 'Volume,' we only fix it in this ONE file, and the rest of the trading system never breaks.
+
+3. Real-World Hedge Fund Implementation
+=======================================
+Hedge funds don't usually use `yfinance` for production because of rate limits and data reliability issues. They use "Data Directors" or "Tick Data Servers."
+
+However, for Research and Development, `yfinance` is widely used by quants for rapid prototyping. The logic remains the same:
+`API -> Normalizer -> Local Cache -> Feature Generator`
+
+4. Implementation Review
+========================
+Line 17: `df = ticker.history(start=start_date, end=end_date)`
+- This is the core call. It handles the REST request for us.
+
+Line 20-30: The Renaming Logic
+- This is where the magic happens. We map the provider's schema to OUR internal schema.
+
+5. Suggested Professional Improvements
+======================================
+- Rate Limiting: You should add a decorator to this class that slows down requests if we are fetching 1000 symbols at once, to avoid getting banned by the provider.
+- Error Handling: Instead of `print(e)`, professional systems use structured logging (`logging` module) that forwards errors to a Monitoring System like Sentry or Grafana.
+
+6. Mentor Mentality Check (Questions for You)
+=============================================
+Q1: If `yfinance` returns a NaN (Not a Number) value in the 'Close' price, should we drop the row or interpolate (fill) it?
+Q2: What is the risk of using "Unadjusted" prices in a long-term backtest?
